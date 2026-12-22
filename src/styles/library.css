@@ -88,10 +88,6 @@
   line-height: 1.4;
 }
 
-.set-info [data-kind='demo'] {
-  color: var(--notice);
-}
-
 .set-actions {
   display: flex;
 }

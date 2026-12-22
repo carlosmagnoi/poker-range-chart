@@ -1,6 +1,6 @@
 import { Copy, Download, type LucideIcon, Pencil, Trash2 } from 'lucide-react'
 import { FORMATS } from '../../config/formats'
-import { hasDemoRanges } from '../../domain/library'
+import { getDataStatus } from '../../domain/dataStatus'
 import type { RangeSet } from '../../types/strategy'
 import { MatrixPreview } from '../matrix/MatrixPreview'
 
@@ -11,7 +11,7 @@ interface Props {
   onUse: () => void
   onDuplicate: () => void
   onExport: () => void
-  /** Ausentes no conjunto de exemplo, que é protegido. */
+  /** Ausentes no conjunto oficial, que é protegido. */
   onRename?: () => void
   onDelete?: () => void
 }
@@ -25,6 +25,18 @@ function describeSet({ format, ranges, updatedAt }: RangeSet): string {
   ].join(', ')
 }
 
+/** Quantos ranges há de cada nível de confiança. */
+function describeStatus({ ranges, source }: RangeSet): string {
+  const count = { verified: 0, approximate: 0, personal: 0, unavailable: 0 }
+  for (const range of ranges) count[getDataStatus(range, range.source ?? source)]++
+  const parts = [
+    [count.verified, 'verificado', 'verificados'],
+    [count.approximate, 'aproximado', 'aproximados'],
+    [count.personal, 'pessoal', 'pessoais'],
+  ].flatMap(([total, one, many]) => (total ? [`${total} ${total === 1 ? one : many}`] : []))
+  return parts.join(', ')
+}
+
 export function SetRow({ set, active, locked, onUse, onDuplicate, onExport, onRename, onDelete }: Props) {
   const tools: { icon: LucideIcon; label: string; onClick?: () => void; disabled?: boolean }[] = [
     { icon: Pencil, label: 'Renomear', onClick: onRename },
@@ -33,7 +45,7 @@ export function SetRow({ set, active, locked, onUse, onDuplicate, onExport, onRe
     { icon: Trash2, label: 'Excluir', onClick: onDelete, disabled: active && locked },
   ]
 
-  const containsDemo = hasDemoRanges(set)
+  const status = describeStatus(set)
 
   return (
     <li className="set-row" data-active={active || undefined}>
@@ -41,9 +53,9 @@ export function SetRow({ set, active, locked, onUse, onDuplicate, onExport, onRe
       <div className="set-info">
         <h2>{set.name}</h2>
         <p>{describeSet(set)}</p>
-        <p data-kind={containsDemo ? 'demo' : set.source.kind}>
+        <p>
           {set.source.label}
-          {containsDemo && set.source.kind !== 'demo' && ', contém dados de exemplo'}
+          {status && `: ${status}`}
         </p>
       </div>
       <div className="set-actions">

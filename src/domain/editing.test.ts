@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionId, HandStrategy, Scenario } from '../types/strategy'
-import { getDemoSet } from '../services/rangeRepository'
+import { testSet } from '../test/fixtures'
 import { applyStrategy, EMPTY_CONTENT, getCommonStrategy, getCopySpots, getMissingHands, isCompatible, setFrequency } from './editing'
 
 const RFI: ActionId[] = ['allin', 'raise', 'limp', 'fold']
@@ -51,6 +51,6 @@ describe('edição de mãos', () => {
     const threeBet = applyStrategy(EMPTY_CONTENT, ['AA'], { '3bet': 100 })
     expect(isCompatible(threeBet, { ...base, position: 'SB', versus: 'BB' })).toBe(false)
     expect(getCopySpots(base, threeBet).map(({ position }) => position)).toEqual(['BB'])
-    expect(getCopySpots({ situation: 'rfi', position: 'CO', stack: 50 }, content, getDemoSet())).toHaveLength(5)
+    expect(getCopySpots({ situation: 'rfi', position: 'CO', stack: 50 }, content, testSet)).toHaveLength(5)
   })
 })

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SITUATION_ORDER, SITUATIONS } from '../config/situations'
 import { STACK_DEPTHS } from '../config/stacks'
-import { findRange, getDemoSet } from '../services/rangeRepository'
+import { findRange } from '../services/rangeRepository'
+import { testSet } from '../test/fixtures'
 import type { Scenario } from '../types/strategy'
 import {
   findScenarioWithData,
@@ -74,30 +75,30 @@ describe('cenários', () => {
 })
 
 describe('formato e stacks do conjunto', () => {
-  const demo = getDemoSet()
-  const nineMax = { ...demo, format: 'mtt-9max' } as const
+  const sixMax = testSet
+  const nineMax = { ...sixMax, format: 'mtt-9max' } as const
 
   it('oferece só as posições do formato', () => {
-    expect(getPositions('rfi', demo)).toEqual(['UTG', 'HJ', 'CO', 'BTN', 'SB'])
+    expect(getPositions('rfi', sixMax)).toEqual(['UTG', 'HJ', 'CO', 'BTN', 'SB'])
     expect(getPositions('rfi', nineMax)).toHaveLength(8)
-    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, demo)).toEqual(['UTG'])
-    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, nineMax)).toEqual(['UTG', 'UTG+1', 'MP', 'LJ'])
+    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, sixMax)).toEqual(['UTG'])
+    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, nineMax)).toEqual(['UTG', 'UTG+1', 'UTG+2', 'LJ'])
     const lojack: Scenario = { situation: 'rfi', position: 'LJ', stack: 50 }
     expect(normalizeScenario(lojack, nineMax)).toEqual(lojack)
-    expect(normalizeScenario(lojack, demo).position).toBe('SB')
+    expect(normalizeScenario(lojack, sixMax).position).toBe('SB')
   })
 
   it('oferece stacks que só existem nos ranges, apenas na situação deles', () => {
     const scenario: Scenario = { situation: 'blind-defense', position: 'BB', versus: 'BTN', stack: 75 }
-    const set = { ...demo, ranges: [...demo.ranges, { scenario, hands: {} }] }
+    const set = { ...sixMax, ranges: [...sixMax.ranges, { scenario, hands: {} }] }
     expect(getStacks('blind-defense', set)).toEqual([100, 75, 50, 30, 20])
     expect(getStacks('3bet', set)).toContain(75)
     expect(getStacks('rfi', set)).not.toContain(75)
   })
 })
 
-describe('dados de exemplo', () => {
-  const set = getDemoSet()
+describe('busca de ranges', () => {
+  const set = testSet
 
   it('cobrem RFI em todas as posições e stacks, com ranges diferentes entre si', () => {
     const ranges = getPositions('rfi', set).flatMap((position) =>

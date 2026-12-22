@@ -3,8 +3,8 @@ import { createSet, duplicateSet, getFileName, importSet, isNameTaken, serialize
 import { downloadText, readJsonFile } from '../services/files'
 import {
   deleteSet,
-  getDemoSet,
-  isDemoSet,
+  getOfficialSet,
+  isOfficialSet,
   loadLibrary,
   loadSet,
   mergeRanges,
@@ -22,8 +22,10 @@ export interface Notice {
 
 const NOT_SAVED = 'O navegador recusou a gravação. O espaço pode ter acabado ou os dados do site estão bloqueados.'
 
-function readDemo(): RangeSet {
-  const { base, saved } = openSet(getDemoSet().id)
+const UNCHECKED = ' A procedência foi declarada no arquivo e não pôde ser conferida, então os dados de solver aparecem como aproximados.'
+
+function readOfficial(): RangeSet {
+  const { base, saved } = openSet(getOfficialSet().id)
   return mergeRanges(base, saved)
 }
 
@@ -32,7 +34,7 @@ export function useLibrary() {
   const { set: active, dispatch, pending } = useRanges()
   const [library, setLibrary] = useState(loadLibrary)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const sets = [readDemo(), ...library.sets]
+  const sets = [readOfficial(), ...library.sets]
   const names = sets.map(({ name }) => name)
 
   const store = (set: RangeSet, text: string): boolean => {
@@ -54,7 +56,7 @@ export function useLibrary() {
     /** Com edições pendentes, trocar de conjunto as perderia. */
     locked: pending > 0,
     notice,
-    isProtected: ({ id }: RangeSet) => isDemoSet(id),
+    isProtected: ({ id }: RangeSet) => isOfficialSet(id),
     /** Mensagem de erro para o formulário, ou null se o nome serve. */
     checkName: (name: string, except?: string): string | null => {
       if (!name.trim()) return 'Dê um nome ao conjunto.'
@@ -81,7 +83,7 @@ export function useLibrary() {
     remove: (set: RangeSet) => {
       deleteSet(set.id)
       setLibrary(loadLibrary())
-      if (set.id === active.id) activate(getDemoSet().id)
+      if (set.id === active.id) activate(getOfficialSet().id)
       setNotice({ text: `"${set.name}" foi excluído.` })
     },
     exportFile: (set: RangeSet) => downloadText(getFileName(set.name), serializeSet(set)),
@@ -89,7 +91,8 @@ export function useLibrary() {
       try {
         const set = importSet(await readJsonFile(file), names)
         const count = set.ranges.length
-        store(set, `"${set.name}" foi importado com ${count} ${count === 1 ? 'range' : 'ranges'}.`)
+        const fromSolver = set.ranges.some((range) => (range.source ?? set.source).kind === 'solver')
+        store(set, `"${set.name}" foi importado com ${count} ${count === 1 ? 'range' : 'ranges'}.${fromSolver ? UNCHECKED : ''}`)
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error)
         setNotice({ error: true, text: `Não foi possível importar ${file.name}: ${reason}.` })

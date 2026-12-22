@@ -4,11 +4,12 @@ import { ActionTable } from '../components/stats/ActionTable'
 import { GroupTable } from '../components/stats/GroupTable'
 import { SpotComparison } from '../components/stats/SpotComparison'
 import { StackedBar } from '../components/stats/StackedBar'
-import { SourceNotice } from '../components/ui/SourceNotice'
+import { DataOrigin } from '../components/ui/DataOrigin'
 import { SITUATIONS } from '../config/situations'
 import { describeScenario } from '../domain/describeScenario'
 import { formatNumber, formatPercent } from '../domain/format'
 import { computeStats, toPercent, TOTAL_COMBOS, TOTAL_HANDS } from '../domain/stats'
+import { getMissingLabel } from '../domain/strategy'
 import { useActiveRange } from '../hooks/useActiveRange'
 
 export function StatsPage() {
@@ -25,11 +26,11 @@ export function StatsPage() {
       </header>
       <aside>
         <ScenarioFilters />
-        {range && <SourceNotice source={source} />}
+        {range && <DataOrigin range={range} source={source} format={set.format} />}
       </aside>
 
       <div className="stats-main">
-        {stats ? (
+        {range && stats ? (
           <>
             <section aria-label="Tamanho do range">
               <dl className="headline">
@@ -57,8 +58,8 @@ export function StatsPage() {
             </section>
             <section>
               <h2>Frequência das ações</h2>
-              <StackedBar stats={stats} highlights={highlights} />
-              <ActionTable stats={stats} highlights={highlights} />
+              <StackedBar stats={stats} highlights={highlights} missingLabel={getMissingLabel(range)} />
+              <ActionTable stats={stats} highlights={highlights} missingLabel={getMissingLabel(range)} />
               <p className="muted">Um tipo de mão com frequências divididas conta em cada uma das suas ações.</p>
             </section>
             <section>

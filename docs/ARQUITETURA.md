@@ -14,8 +14,9 @@ types, config  →  domain  →  services  →  state, hooks  →  components, p
 src/
   types/        hand.ts (mãos e cartas), strategy.ts (ações, cenário, range, conjunto)
   config/       ações, posições, stacks, situações e navegação
-  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação)
-  data/demo/    ranges de exemplo em JSON
+  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (leitura de JSON), dataStatus (confiança e verificações)
+  data/gto/     soluções do conjunto oficial, ainda nenhuma
+  test/         dados artificiais, só para testes
   services/     storage (LocalStorage), rangeRepository (acesso aos ranges), files (arquivos), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
@@ -41,7 +42,8 @@ Regras garantidas por `parseRangeSet`, por onde passa todo JSON:
 - Só entram ações possíveis na situação (em RFI não existe call, por exemplo).
 - Posição e oponente precisam ser possíveis na situação e existir no formato do conjunto.
 - Cada cenário aparece uma única vez no conjunto.
-- A origem (`demo`, `manual`, `imported`) é obrigatória e aparece na interface.
+- A origem (`manual`, `imported`, `solver`) é obrigatória e aparece na interface.
+- Dados de solver precisam de procedência completa e passam por todas as verificações de `checkRange`.
 - Mão ausente significa "sem dados", nunca fold.
 
 ## Matriz 13x13
@@ -64,10 +66,10 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "meu-conjunto",
   "name": "Meu conjunto",
-  "format": "mtt-6max",
+  "format": "mtt-9max",
   "source": { "kind": "manual", "label": "Estudo próprio" },
   "ranges": [
     {
@@ -90,6 +92,34 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 | 6 (feita) | PWA e Configurações |
 | 7 (feita) | GitHub e Vercel |
 
+Dados GTO: etapa 1 (base 9-Max, procedência e validação) feita. Faltam o conversor do solver (2), o piloto em 20 BB (3) e as demais profundidades (4).
+
+## Procedência e confiança
+
+Uma solução de solver declara, em `source`:
+
+```json
+{
+  "kind": "solver",
+  "label": "Nome exibido",
+  "solution": {
+    "source": "quem calculou", "solver": "nome e versão", "game": "mtt", "players": 9, "stack": 20,
+    "ante": { "type": "big-blind", "amount": 1 }, "raiseSizes": "como no solver", "model": "chip-ev",
+    "solvedAt": "AAAA-MM-DD", "license": "licença", "exact": true,
+    "accuracy": "como no solver", "original": { "file": "nome", "sha256": "..." }, "checked": true
+  }
+}
+```
+
+Cada range pode trazer ainda `ev` (por mão e ação, em BB), `sizes` (por ação, em BB) e `unreached` (mãos que nunca chegam à situação na solução).
+
+- `getDataStatus` calcula o selo. Verificado exige `checked`, `exact`, `accuracy` e `original`.
+- Importar pela Biblioteca sempre remove `checked`: o app não tem como conferir o arquivo original.
+- `checkRange` confere soma de 100%, 169 mãos sem repetição, combinações por grupo, profundidade, mesa e modalidade. Uma falha recusa o arquivo de solver. Um range pessoal pode ficar incompleto.
+- Editar ou copiar uma solução a torna pessoal, com a origem anotada. EV e mãos ausentes deixam de valer.
+- `findRepeatedKey` acha mãos duplicadas que `JSON.parse` esconderia.
+- Arquivos da versão 1: `MP` vira `UTG+2`, e ranges de fórmula não editados são descartados. As edições antigas viram o conjunto "MTT 6-Max (suas edições)".
+
 ## Situações e filtros
 
 `config/situations.ts` define, para cada situação, quem participa, contra quem e com quais ações. Os filtros, a validação e os testes leem essa mesma tabela.
@@ -97,7 +127,7 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 | Situação | Posições | Contra | Ações, além de all-in e fold |
 | --- | --- | --- | --- |
 | RFI | UTG a SB | | raise, limp |
-| Facing Raise | HJ a BTN | quem age antes | 3-bet, call |
+| Facing Raise | UTG+1 a BTN | quem age antes | 3-bet, call |
 | Facing 3-Bet | UTG a BTN | quem age depois | 4-bet, call |
 | Blind Defense | SB, BB | UTG a BTN | 3-bet, call |
 | SB vs BB | BB contra raise do SB | SB | 3-bet, call |
@@ -108,14 +138,12 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 - **3-Bet** é uma visão: não guarda ranges e destaca o 3-bet e o all-in de Facing Raise, Blind Defense e SB vs BB.
 - `normalizeScenario` corrige a seleção quando uma troca torna a combinação impossível.
 - A seleção é compartilhada por `ScenarioContext` e fica salva no navegador.
-- Cenário sem range mostra "Sem dados", nunca um valor presumido.
-
-Os exemplos cobrem RFI por completo (5 posições × 4 stacks) e um cenário em cada outra situação. São gerados por `scripts/generate-demo.mjs`.
+- Cenário sem range avisa que não há dados GTO, nunca um valor presumido.
 
 ## Edição
 
 ```
-exemplo original (somente leitura)  →  range salvo  →  rascunho
+conjunto oficial (somente leitura)  →  range salvo  →  rascunho
         JSON embutido                  LocalStorage     memória
 ```
 
@@ -124,7 +152,6 @@ exemplo original (somente leitura)  →  range salvo  →  rascunho
 - Um range salvo se sobrepõe ao original. Restaurar o original e salvar o remove do navegador.
 - `setFrequency` mantém a soma em 100%: o fold absorve a diferença e, quando acaba, cedem as ações mais passivas.
 - Copiar e duplicar só aceitam destinos onde todas as ações usadas existem.
-- Um range que partiu do exemplo continua com esse aviso depois de editado.
 - Antes de gravar, o app relê o que está salvo, para não apagar ranges salvos em outra aba.
 
 ## Biblioteca
@@ -132,14 +159,14 @@ exemplo original (somente leitura)  →  range salvo  →  rascunho
 | Formato | Posições |
 | --- | --- |
 | MTT 6-Max | UTG, HJ, CO, BTN, SB, BB |
-| MTT 9-Max, Sit and Go, Personalizado | as anteriores, mais UTG+1, MP e LJ |
+| MTT 9-Max, Sit and Go, Personalizado | as anteriores, mais UTG+1, UTG+2 e LJ |
 
-- O conjunto de exemplo é protegido: não pode ser renomeado nem excluído. As edições sobre ele ficam em `saved-ranges`.
+- O conjunto oficial é protegido: não pode ser renomeado nem excluído. As edições sobre ele ficam em `official-edits`.
 - Cada conjunto do usuário ocupa uma chave própria (`set:<id>`), relida antes de cada gravação.
 - Um conjunto ilegível é ignorado com aviso, e seus dados não são apagados.
 - Com ranges não salvos, a troca de conjunto fica bloqueada até salvar ou descartar.
 - Importar sempre cria um conjunto novo. O arquivo passa por `parseRangeSet`, e um erro indica o ponto exato.
-- "Criado por você" vira "Importado" ao abrir o arquivo, com a origem declarada nele. Dados de exemplo continuam identificados.
+- "Criado por você" vira "Importado" ao abrir o arquivo, com a origem declarada nele.
 - Stacks fora da configuração aparecem no filtro quando existem nos ranges do conjunto.
 
 ## Estatísticas
@@ -176,5 +203,6 @@ public/                 manifesto e ícones
 
 ## Em aberto
 
+- **Peso de chegada:** contra 3-bet, uma mão aberta só em parte das vezes chega com menos combinações. As estatísticas ainda não ponderam isso. Depende do que o solver exporta.
 - **SB vs BB após limp:** as respostas ao limp do SB exigem a ação "Check" e uma linha própria.
 - **Stacks de Push/Fold:** 15 e 10 BB são comuns nessa situação. Basta incluí-los em `config/stacks.ts` e na lista da situação.

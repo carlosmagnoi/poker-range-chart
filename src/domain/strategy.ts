@@ -16,6 +16,10 @@ export function getShares(strategy: HandStrategy | undefined): ActionShare[] {
   })
 }
 
+/** As mãos sem estratégia têm motivos diferentes: falta de dados ou nunca chegar à situação. */
+export const getMissingLabel = ({ unreached }: Range): string =>
+  unreached?.length ? 'Não chega a esta situação' : 'Sem dados'
+
 /** Ações que de fato aparecem no range: base da legenda dinâmica. */
 export function getActionsInRange(range: Range): ActionId[] {
   const used = new Set<ActionId>()

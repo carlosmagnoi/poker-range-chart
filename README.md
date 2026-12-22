@@ -1,6 +1,6 @@
 # Poker Range Chart
 
-Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 6-Max. React, TypeScript e Vite, sem backend.
+Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 9-Max. React, TypeScript e Vite, sem backend.
 
 - Matriz 13x13 interativa, com frequências por cor.
 - Filtros de situação, posição, oponente e stack.
@@ -9,7 +9,17 @@ Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 6-Max. React, TypeS
 - Estatísticas sobre as 1.326 combinações.
 - Instalável e disponível sem internet.
 
-Os ranges incluídos são exemplos gerados por fórmula. Não são GTO nem recomendação de jogo.
+## Dados GTO
+
+O app ainda não inclui nenhuma solução. Sem dados reais para uma configuração, ele mostra "DADOS GTO NÃO DISPONÍVEIS PARA ESTA CONFIGURAÇÃO" e nunca estima.
+
+| Selo | Significado |
+| --- | --- |
+| GTO verificado | Conferido com o arquivo original do solver, com precisão e frequências exatas |
+| Aproximado | Atribuído a um solver, mas arredondado, sem precisão ou não conferido |
+| Pessoal | Criado, editado ou importado sem procedência de solver |
+
+Como incluir soluções: [src/data/gto/README.md](src/data/gto/README.md).
 
 ## Executar
 
@@ -25,7 +35,6 @@ npm run dev
 | `npm run build` | Verifica os tipos e gera `dist/` |
 | `npm run preview` | Serve a versão de produção |
 | `npm test` | Testa a matriz, as combinações, os cenários, a edição, a biblioteca, as estatísticas e a validação dos ranges |
-| `npm run demo` | Regera os ranges de exemplo |
 | `npm run icons` | Regera os ícones a partir de `favicon.svg` (requer Playwright) |
 | `npm run lint` | Verifica o código |
 

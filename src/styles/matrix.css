@@ -36,8 +36,13 @@
 }
 
 .cell[data-state='muted'],
+.cell[data-state='unreached'],
 .cell[data-state='empty'] {
   color: #8d9892;
+}
+
+.cell[data-state='unreached'] {
+  background: var(--bg);
 }
 
 .cell[data-state='empty'] {

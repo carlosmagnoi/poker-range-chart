@@ -7,10 +7,11 @@ import { actionColor } from '../matrix/cellBackground'
 interface Props {
   stats: RangeStats
   highlights?: readonly ActionId[]
+  missingLabel: string
 }
 
 /** As 1.326 combinações divididas por ação. Cada trecho mostra seus valores ao passar o mouse. */
-export function StackedBar({ stats: { actions, missing }, highlights }: Props) {
+export function StackedBar({ stats: { actions, missing }, highlights, missingLabel }: Props) {
   const segments = [
     ...actions.map(({ action, combos }) => ({
       key: action as string,
@@ -19,7 +20,7 @@ export function StackedBar({ stats: { actions, missing }, highlights }: Props) {
       background: actionColor(action, highlights),
     })),
     ...(missing.combos > 0
-      ? [{ key: 'missing', label: 'Sem dados', combos: missing.combos, background: undefined }]
+      ? [{ key: 'missing', label: missingLabel, combos: missing.combos, background: undefined }]
       : []),
   ]
 

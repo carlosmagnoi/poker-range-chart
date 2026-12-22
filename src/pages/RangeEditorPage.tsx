@@ -6,11 +6,12 @@ import { SelectionTools } from '../components/editor/SelectionTools'
 import { StrategyForm } from '../components/editor/StrategyForm'
 import { ScenarioFilters } from '../components/filters/ScenarioFilters'
 import { RangeSummary } from '../components/stats/RangeSummary'
-import { SourceNotice } from '../components/ui/SourceNotice'
+import { DataOrigin } from '../components/ui/DataOrigin'
 import { SITUATIONS } from '../config/situations'
 import { getCommonStrategy, getMissingHands } from '../domain/editing'
 import { MATRIX } from '../domain/hands'
 import { getActions } from '../domain/scenario'
+import { findRange } from '../services/rangeRepository'
 import { useEditorShortcuts } from '../hooks/useEditorShortcuts'
 import { useHandSelection } from '../hooks/useHandSelection'
 import { useRangeEditor } from '../hooks/useRangeEditor'
@@ -21,7 +22,9 @@ export function RangeEditorPage() {
   const editor = useRangeEditor()
   const selection = useHandSelection()
   const [duplicating, setDuplicating] = useState(false)
-  const { scenario, stored, content } = editor
+  const { set, scenario, stored, content } = editor
+  // Enquanto não for editado, o range de solver mantém o que a solução diz sobre as mãos ausentes.
+  const unreached = content.source.kind === 'solver' ? findRange(set, stored)?.unreached : undefined
   const missing = getMissingHands(content)
   const common = getCommonStrategy(content, selection.selection)
 
@@ -40,6 +43,7 @@ export function RangeEditorPage() {
       <div className="chart-stage">
         <EditableMatrix
           hands={content.hands}
+          unreached={unreached}
           highlights={SITUATIONS[scenario.situation].highlights}
           selection={selection}
         />
@@ -59,7 +63,7 @@ export function RangeEditorPage() {
           count={selection.selection.size}
           onApply={(strategy) => editor.apply(selection.selection, strategy)}
         />
-        {missing.length > 0 && (
+        {missing.length > 0 && !unreached && (
           <div className="missing">
             <p>
               {missing.length} {missing.length === 1 ? 'mão sem dados' : 'mãos sem dados'}
@@ -69,7 +73,7 @@ export function RangeEditorPage() {
             </button>
           </div>
         )}
-        <SourceNotice source={content.source} />
+        <DataOrigin range={{ ...content, unreached, scenario: stored }} source={content.source} format={set.format} />
       </aside>
       {duplicating && <DuplicateDialog editor={editor} onClose={() => setDuplicating(false)} />}
     </div>

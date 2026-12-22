@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDemoSet } from '../services/rangeRepository'
+import { testSet } from '../test/fixtures'
 import type { HandStrategy } from '../types/strategy'
 import { formatNumber, formatPercent } from './format'
 import { MATRIX } from './hands'
@@ -42,8 +42,8 @@ describe('estatísticas', () => {
     expect(computeStats(hands, ['allin', '3bet']).range).toEqual({ hands: 2, combos: 9, alwaysHands: 1 })
   })
 
-  it('fecha em 1.326 combinações em todos os exemplos', () => {
-    for (const { hands } of getDemoSet().ranges) {
+  it('fecha em 1.326 combinações em todos os ranges', () => {
+    for (const { hands } of testSet.ranges) {
       const { actions, missing, groups, range } = computeStats(hands)
       expect(actions.reduce((sum, { combos }) => sum + combos, missing.combos)).toBeCloseTo(1326)
       expect(groups.reduce((sum, { combos }) => sum + combos, 0)).toBeCloseTo(range.combos)

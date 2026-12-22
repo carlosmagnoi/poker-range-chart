@@ -2,6 +2,7 @@ import { describeSpot } from '../../domain/describeScenario'
 import { formatPercent } from '../../domain/format'
 import { getSpots, scenarioKey } from '../../domain/scenario'
 import { computeStats, toPercent } from '../../domain/stats'
+import { getMissingLabel } from '../../domain/strategy'
 import { findRange } from '../../services/rangeRepository'
 import { useScenario } from '../../state/ScenarioContext'
 import type { ActionId, RangeSet } from '../../types/strategy'
@@ -12,15 +13,17 @@ export function SpotComparison({ set, highlights }: { set: RangeSet; highlights?
   const { scenario, changeScenario } = useScenario()
   const current = scenarioKey(scenario)
   const rows = getSpots(scenario, set).map((spot) => {
-    const hands = findRange(set, spot)?.hands ?? {}
-    return { spot, stats: Object.keys(hands).length > 0 ? computeStats(hands, highlights) : null }
+    const range = findRange(set, spot)
+    return range && Object.keys(range.hands).length > 0
+      ? { spot, stats: computeStats(range.hands, highlights), missingLabel: getMissingLabel(range) }
+      : { spot, stats: null, missingLabel: '' }
   })
   const empty = rows.filter(({ stats }) => !stats).length
 
   return (
     <>
       <ul className="comparison">
-        {rows.map(({ spot, stats }) =>
+        {rows.map(({ spot, stats, missingLabel }) =>
           stats ? (
             <li key={scenarioKey(spot)}>
               <button
@@ -31,7 +34,7 @@ export function SpotComparison({ set, highlights }: { set: RangeSet; highlights?
               >
                 {describeSpot(spot)}
               </button>
-              <StackedBar stats={stats} highlights={highlights} />
+              <StackedBar stats={stats} highlights={highlights} missingLabel={missingLabel} />
               <strong>{formatPercent(toPercent(stats.range.combos))}</strong>
             </li>
           ) : null,

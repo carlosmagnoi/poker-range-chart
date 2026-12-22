@@ -7,17 +7,17 @@ import { getActions, getSpots, getStoredScenario } from './scenario'
 import { getShares } from './strategy'
 
 export const CREATED: RangeSource = { kind: 'manual', label: 'Criado por você' }
-const EDITED_DEMO: RangeSource = {
-  kind: 'manual',
-  label: 'Editado por você',
-  note: 'Partiu dos dados de exemplo: o que você não alterou continua sendo ilustrativo.',
-}
 
 export const EMPTY_CONTENT: RangeContent = { hands: {}, source: CREATED }
 
-/** Conteúdo alterado ou copiado deixa de ser exemplo, mas guarda de onde veio. */
-export const asOwnContent = (content: RangeContent): RangeContent =>
-  content.source.kind === 'demo' ? { ...content, source: EDITED_DEMO } : content
+/** Conteúdo alterado ou copiado deixa de ser a solução original, mas guarda de onde veio. */
+export function asOwnContent(content: RangeContent): RangeContent {
+  const { source } = content
+  if (source.kind !== 'solver') return content
+  const { solver, stack, source: author, license } = source.solution
+  const note = `Partiu de uma solução de ${solver} em ${stack} BB (${author}, licença: ${license}). Não é mais o resultado do solver.`
+  return { ...content, source: { kind: 'manual', label: 'Editado por você', note } }
+}
 
 export function isSameStrategy(a: HandStrategy | undefined, b: HandStrategy | undefined): boolean {
   if (!a || !b) return a === b

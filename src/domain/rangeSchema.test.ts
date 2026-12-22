@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import demoJson from '../data/demo/demo-range-set.json'
+import { testSet } from '../test/fixtures'
 import { parseRangeSet, parseStrategy } from './rangeSchema'
 import { getActionsInRange, getShares } from './strategy'
 
 const RFI = { situation: 'rfi', position: 'BTN', stack: 100 } as const
 
 describe('validação de ranges', () => {
-  it('aceita os dados de exemplo, completos e identificados como tal', () => {
-    const set = parseRangeSet(demoJson)
-    expect(set.source.kind).toBe('demo')
-    for (const range of set.ranges) expect(Object.keys(range.hands)).toHaveLength(169)
+  it('converte o antigo MP em UTG+2', () => {
+    const range = { scenario: { situation: 'facing-raise', position: 'LJ', versus: 'MP', stack: 50 }, hands: {} }
+    const set = parseRangeSet({ ...testSet, schemaVersion: 1, format: 'mtt-9max', ranges: [range] })
+    expect(set.ranges[0].scenario.versus).toBe('UTG+2')
+    expect(set.schemaVersion).toBe(2)
   })
 
   it('exige soma de 100%', () => {
@@ -25,18 +26,18 @@ describe('validação de ranges', () => {
   })
 
   it('rejeita cenários impossíveis e ranges salvos em uma situação que é só visão', () => {
-    const [range] = demoJson.ranges
-    const withScenario = (scenario: object) => ({ ...demoJson, ranges: [{ ...range, scenario }] })
+    const [range] = testSet.ranges
+    const withScenario = (scenario: object) => ({ ...testSet, ranges: [{ ...range, scenario }] })
     expect(() => parseRangeSet(withScenario({ ...RFI, position: 'BB' }))).toThrow('combinação impossível')
     expect(() => parseRangeSet(withScenario({ ...RFI, versus: 'CO' }))).toThrow('combinação impossível')
     expect(() => parseRangeSet(withScenario({ ...RFI, situation: '3bet', versus: 'CO' }))).toThrow('não guarda ranges')
   })
 
   it('rejeita mão inválida e cenário repetido', () => {
-    const [range] = demoJson.ranges
-    expect(() => parseRangeSet({ ...demoJson, ranges: [range, range] })).toThrow('cenário repetido')
+    const [range] = testSet.ranges
+    expect(() => parseRangeSet({ ...testSet, ranges: [range, range] })).toThrow('cenário repetido')
     const invalid = { ...range, hands: { KAs: { raise: 100 } } }
-    expect(() => parseRangeSet({ ...demoJson, ranges: [invalid] })).toThrow('mão inválida (KAs)')
+    expect(() => parseRangeSet({ ...testSet, ranges: [invalid] })).toThrow('mão inválida (KAs)')
   })
 })
 
