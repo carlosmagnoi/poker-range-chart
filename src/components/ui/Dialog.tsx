@@ -6,7 +6,7 @@ interface Props {
   danger?: boolean
   disabled?: boolean
   /** Devolver false mantém o diálogo aberto, por exemplo para mostrar um erro. */
-  onConfirm: () => boolean | void
+  onConfirm: (form: FormData) => boolean | void | Promise<boolean | void>
   onClose: () => void
   children: ReactNode
 }
@@ -18,9 +18,9 @@ export function Dialog({ title, confirmLabel, danger, disabled, onConfirm, onClo
 
   useEffect(() => dialog.current?.showModal(), [])
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (onConfirm() !== false) dialog.current?.close()
+    if ((await onConfirm(new FormData(event.currentTarget))) !== false) dialog.current?.close()
   }
 
   return (

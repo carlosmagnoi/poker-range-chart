@@ -18,7 +18,7 @@ interface Props {
   range: Range
 }
 
-export function HandDetails({ hand, range: { hands, unreached, ev, sizes } }: Props) {
+export function HandDetails({ hand, range: { hands, unreached, reach, ev, sizes } }: Props) {
   const combos = getCombos(hand)
   const shares = getShares(hands[hand])
   const evs = ev?.[hand]
@@ -48,6 +48,9 @@ export function HandDetails({ hand, range: { hands, unreached, ev, sizes } }: Pr
               </div>
             ))}
           </dl>
+          {reach?.[hand] !== undefined && (
+            <p className="muted">Chega a esta situação em {formatFrequency(reach[hand] * 100)} das vezes.</p>
+          )}
         </>
       ) : (
         <p className="muted">

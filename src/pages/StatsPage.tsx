@@ -9,12 +9,11 @@ import { SITUATIONS } from '../config/situations'
 import { describeScenario } from '../domain/describeScenario'
 import { formatNumber, formatPercent } from '../domain/format'
 import { computeStats, toPercent, TOTAL_COMBOS, TOTAL_HANDS } from '../domain/stats'
-import { getMissingLabel } from '../domain/strategy'
 import { useActiveRange } from '../hooks/useActiveRange'
 
 export function StatsPage() {
   const { set, scenario, range, source, highlights } = useActiveRange()
-  const stats = range && computeStats(range.hands, highlights)
+  const stats = range && computeStats(range, highlights)
 
   return (
     <div className="stats">
@@ -36,12 +35,12 @@ export function StatsPage() {
               <dl className="headline">
                 <div>
                   <dt>{highlights ? '3-bet e all-in' : 'Range total'}</dt>
-                  <dd>{formatPercent(toPercent(stats.range.combos))}</dd>
+                  <dd>{formatPercent(toPercent(stats.range.combos, stats.total))}</dd>
                 </div>
                 <div>
                   <dt>Combinações</dt>
                   <dd>
-                    {formatNumber(stats.range.combos)} <small>de {formatNumber(TOTAL_COMBOS)}</small>
+                    {formatNumber(stats.range.combos)} <small>de {formatNumber(stats.total)}</small>
                   </dd>
                 </div>
                 <div>
@@ -54,12 +53,13 @@ export function StatsPage() {
               <p className="muted">
                 {stats.range.alwaysHands} {stats.range.alwaysHands === 1 ? 'tipo de mão entra' : 'tipos de mão entram'} sempre e{' '}
                 {stats.range.hands - stats.range.alwaysHands} só em parte das vezes. As combinações consideram essa frequência.
+                {stats.total < TOTAL_COMBOS && ' O total conta só o que chega a esta situação.'}
               </p>
             </section>
             <section>
               <h2>Frequência das ações</h2>
-              <StackedBar stats={stats} highlights={highlights} missingLabel={getMissingLabel(range)} />
-              <ActionTable stats={stats} highlights={highlights} missingLabel={getMissingLabel(range)} />
+              <StackedBar stats={stats} highlights={highlights} />
+              <ActionTable stats={stats} highlights={highlights} />
               <p className="muted">Um tipo de mão com frequências divididas conta em cada uma das suas ações.</p>
             </section>
             <section>

@@ -2,7 +2,6 @@ import { describeSpot } from '../../domain/describeScenario'
 import { formatPercent } from '../../domain/format'
 import { getSpots, scenarioKey } from '../../domain/scenario'
 import { computeStats, toPercent } from '../../domain/stats'
-import { getMissingLabel } from '../../domain/strategy'
 import { findRange } from '../../services/rangeRepository'
 import { useScenario } from '../../state/ScenarioContext'
 import type { ActionId, RangeSet } from '../../types/strategy'
@@ -15,27 +14,27 @@ export function SpotComparison({ set, highlights }: { set: RangeSet; highlights?
   const rows = getSpots(scenario, set).map((spot) => {
     const range = findRange(set, spot)
     return range && Object.keys(range.hands).length > 0
-      ? { spot, stats: computeStats(range.hands, highlights), missingLabel: getMissingLabel(range) }
-      : { spot, stats: null, missingLabel: '' }
+      ? { spot, stats: computeStats(range, highlights) }
+      : { spot, stats: null }
   })
   const empty = rows.filter(({ stats }) => !stats).length
 
   return (
     <>
       <ul className="comparison">
-        {rows.map(({ spot, stats, missingLabel }) =>
+        {rows.map(({ spot, stats }) =>
           stats ? (
             <li key={scenarioKey(spot)}>
               <button
                 type="button"
                 aria-pressed={scenarioKey(spot) === current}
-                aria-label={`${describeSpot(spot)}: ${formatPercent(toPercent(stats.range.combos))}`}
+                aria-label={`${describeSpot(spot)}: ${formatPercent(toPercent(stats.range.combos, stats.total))}`}
                 onClick={() => changeScenario(spot)}
               >
                 {describeSpot(spot)}
               </button>
-              <StackedBar stats={stats} highlights={highlights} missingLabel={missingLabel} />
-              <strong>{formatPercent(toPercent(stats.range.combos))}</strong>
+              <StackedBar stats={stats} highlights={highlights} />
+              <strong>{formatPercent(toPercent(stats.range.combos, stats.total))}</strong>
             </li>
           ) : null,
         )}

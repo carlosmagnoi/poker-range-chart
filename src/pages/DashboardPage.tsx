@@ -40,7 +40,7 @@ export function DashboardPage() {
         </p>
         {range ? (
           <>
-            <RangeSummary hands={range.hands} highlights={highlights} />
+            <RangeSummary data={range} highlights={highlights} />
             <ActionLegend range={range} highlights={highlights} />
           </>
         ) : (

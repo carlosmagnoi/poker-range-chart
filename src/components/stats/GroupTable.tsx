@@ -24,7 +24,7 @@ export function GroupTable({ groups }: { groups: GroupStats[] }) {
               <strong>{formatPercent(toPercent(combos, totalCombos))}</strong>
             </td>
             <td>
-              {formatNumber(combos)} <small>de {totalCombos}</small>
+              {formatNumber(combos)} <small>de {formatNumber(totalCombos)}</small>
             </td>
             <td>
               {hands} <small>de {totalHands}</small>

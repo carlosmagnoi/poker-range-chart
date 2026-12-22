@@ -7,11 +7,10 @@ import { actionColor } from '../matrix/cellBackground'
 interface Props {
   stats: RangeStats
   highlights?: readonly ActionId[]
-  missingLabel: string
 }
 
-/** As 1.326 combinações divididas por ação. Cada trecho mostra seus valores ao passar o mouse. */
-export function StackedBar({ stats: { actions, missing }, highlights, missingLabel }: Props) {
+/** As combinações divididas por ação. Cada trecho mostra seus valores ao passar o mouse. */
+export function StackedBar({ stats: { total, actions, missing }, highlights }: Props) {
   const segments = [
     ...actions.map(({ action, combos }) => ({
       key: action as string,
@@ -20,7 +19,7 @@ export function StackedBar({ stats: { actions, missing }, highlights, missingLab
       background: actionColor(action, highlights),
     })),
     ...(missing.combos > 0
-      ? [{ key: 'missing', label: missingLabel, combos: missing.combos, background: undefined }]
+      ? [{ key: 'missing', label: 'Sem dados', combos: missing.combos, background: undefined }]
       : []),
   ]
 
@@ -30,7 +29,7 @@ export function StackedBar({ stats: { actions, missing }, highlights, missingLab
         <div key={key} style={{ flexGrow: combos }}>
           <span style={{ background }} />
           <p className="bar-tooltip">
-            <strong>{formatPercent(toPercent(combos))}</strong> {label}
+            <strong>{formatPercent(toPercent(combos, total))}</strong> {label}
             <br />
             {formatNumber(combos)} combinações
           </p>

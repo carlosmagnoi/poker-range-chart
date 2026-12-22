@@ -104,6 +104,12 @@ function parseValues(value: unknown, scenario: Scenario, path: string, min?: num
   )
 }
 
+function parseReach(value: unknown, path: string): number {
+  const reach = asNumber(value, path, 0)
+  if (reach === 0 || reach > 1) fail(path, 'esperado um valor acima de 0, até 1')
+  return reach
+}
+
 function asHand(id: unknown, path: string): HandId {
   if (typeof id !== 'string' || !isHandId(id)) fail(path, `mão inválida (${String(id)})`)
   return id
@@ -131,6 +137,7 @@ function parseRange(value: unknown, path: string): Range {
     ...(raw.unreached === undefined
       ? {}
       : { unreached: (raw.unreached as unknown[]).map((id) => asHand(id, `${path}.unreached`)) }),
+    ...(raw.reach === undefined ? {} : { reach: mapHands(raw.reach, 'reach', parseReach) }),
     ...(raw.ev === undefined ? {} : { ev: mapHands(raw.ev, 'ev', (item, itemPath) => parseValues(item, scenario, itemPath)) }),
     ...(raw.sizes === undefined ? {} : { sizes: parseValues(raw.sizes, scenario, `${path}.sizes`, 0) }),
   }

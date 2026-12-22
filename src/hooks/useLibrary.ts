@@ -87,6 +87,8 @@ export function useLibrary() {
       setNotice({ text: `"${set.name}" foi excluído.` })
     },
     exportFile: (set: RangeSet) => downloadText(getFileName(set.name), serializeSet(set)),
+    /** Conjunto já convertido e validado. */
+    importSet: (set: RangeSet) => store(set, `"${set.name}" foi importado do HRC com ${set.ranges.length} ranges.`),
     importFile: async (file: File) => {
       try {
         const set = importSet(await readJsonFile(file), names)

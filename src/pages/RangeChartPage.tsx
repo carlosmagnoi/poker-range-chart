@@ -33,7 +33,7 @@ export function RangeChartPage() {
       </div>
       <aside className="chart-panel">
         <ScenarioFilters />
-        {range && <RangeSummary hands={range.hands} highlights={highlights} />}
+        {range && <RangeSummary data={range} highlights={highlights} />}
         {range ? (
           <div className="legend-row">
             <ActionLegend range={range} highlights={highlights} />

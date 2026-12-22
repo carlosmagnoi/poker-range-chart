@@ -19,7 +19,7 @@ O app ainda não inclui nenhuma solução. Sem dados reais para uma configuraç�
 | Aproximado | Atribuído a um solver, mas arredondado, sem precisão ou não conferido |
 | Pessoal | Criado, editado ou importado sem procedência de solver |
 
-Como incluir soluções: [src/data/gto/README.md](src/data/gto/README.md).
+Como gerar e importar soluções do HRC: [docs/IMPORTAR-HRC.md](docs/IMPORTAR-HRC.md). Como incluí-las no conjunto oficial: [src/data/gto/README.md](src/data/gto/README.md).
 
 ## Executar
 

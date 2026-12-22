@@ -7,10 +7,9 @@ import { actionColor } from '../matrix/cellBackground'
 interface Props {
   stats: RangeStats
   highlights?: readonly ActionId[]
-  missingLabel: string
 }
 
-export function ActionTable({ stats: { actions, missing }, highlights, missingLabel }: Props) {
+export function ActionTable({ stats: { total, actions, missing }, highlights }: Props) {
   return (
     <table className="stats-table">
       <thead>
@@ -29,7 +28,7 @@ export function ActionTable({ stats: { actions, missing }, highlights, missingLa
               {ACTIONS[action].label}
             </th>
             <td>
-              <strong>{formatPercent(toPercent(combos))}</strong>
+              <strong>{formatPercent(toPercent(combos, total))}</strong>
             </td>
             <td>{formatNumber(combos)}</td>
             <td>{hands}</td>
@@ -39,10 +38,10 @@ export function ActionTable({ stats: { actions, missing }, highlights, missingLa
           <tr>
             <th scope="row">
               <span className="swatch no-data-fill" />
-              {missingLabel}
+              Sem dados
             </th>
             <td>
-              <strong>{formatPercent(toPercent(missing.combos))}</strong>
+              <strong>{formatPercent(toPercent(missing.combos, total))}</strong>
             </td>
             <td>{formatNumber(missing.combos)}</td>
             <td>{missing.hands}</td>

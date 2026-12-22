@@ -68,6 +68,8 @@ export interface Range {
   source?: RangeSource
   /** Mãos que nunca chegam a esta situação na solução. Não são fold nem falta de dados. */
   unreached?: HandId[]
+  /** Parte das vezes em que a mão chega à situação, de 0 a 1. Ausente: sempre. */
+  reach?: Partial<Record<HandId, number>>
   /** EV de cada ação, em big blinds, quando a fonte informa. */
   ev?: Partial<Record<HandId, HandEv>>
   /** Tamanho de cada ação, em big blinds, quando a fonte informa. */

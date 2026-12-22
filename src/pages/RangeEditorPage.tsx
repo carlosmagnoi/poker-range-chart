@@ -24,7 +24,8 @@ export function RangeEditorPage() {
   const [duplicating, setDuplicating] = useState(false)
   const { set, scenario, stored, content } = editor
   // Enquanto não for editado, o range de solver mantém o que a solução diz sobre as mãos ausentes.
-  const unreached = content.source.kind === 'solver' ? findRange(set, stored)?.unreached : undefined
+  const solution = content.source.kind === 'solver' ? findRange(set, stored) : undefined
+  const unreached = solution?.unreached
   const missing = getMissingHands(content)
   const common = getCommonStrategy(content, selection.selection)
 
@@ -53,7 +54,7 @@ export function RangeEditorPage() {
         {stored.situation !== scenario.situation && (
           <p className="muted">As alterações vão para o range de {SITUATIONS[stored.situation].label}.</p>
         )}
-        <RangeSummary hands={content.hands} highlights={SITUATIONS[scenario.situation].highlights} />
+        <RangeSummary data={solution ?? content} highlights={SITUATIONS[scenario.situation].highlights} />
         <SelectionTools selection={selection} />
         <StrategyForm
           // Recomeça da estratégia das mãos escolhidas sempre que ela muda.
@@ -73,7 +74,7 @@ export function RangeEditorPage() {
             </button>
           </div>
         )}
-        <DataOrigin range={{ ...content, unreached, scenario: stored }} source={content.source} format={set.format} />
+        <DataOrigin range={solution ?? { ...content, scenario: stored }} source={content.source} format={set.format} />
       </aside>
       {duplicating && <DuplicateDialog editor={editor} onClose={() => setDuplicating(false)} />}
     </div>

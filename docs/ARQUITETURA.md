@@ -14,10 +14,10 @@ types, config  →  domain  →  services  →  state, hooks  →  components, p
 src/
   types/        hand.ts (mãos e cartas), strategy.ts (ações, cenário, range, conjunto)
   config/       ações, posições, stacks, situações e navegação
-  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (leitura de JSON), dataStatus (confiança e verificações)
+  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (leitura de JSON), dataStatus (confiança e verificações), solver (leitura e conversão de soluções)
   data/gto/     soluções do conjunto oficial, ainda nenhuma
   test/         dados artificiais, só para testes
-  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), files (arquivos), pwa (instalação e atualização)
+  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), files e zip (arquivos), hrcImport (exportação do HRC), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
   components/   layout, filters, editor, library, stats, matrix, hand, ui
@@ -92,7 +92,7 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 | 6 (feita) | PWA e Configurações |
 | 7 (feita) | GitHub e Vercel |
 
-Dados GTO: etapa 1 (base 9-Max, procedência e validação) feita. Faltam o conversor do solver (2), o piloto em 20 BB (3) e as demais profundidades (4).
+Dados GTO: etapa 1 (base 9-Max, procedência e validação) feita. O conversor do HRC (2) está escrito e aguarda um arquivo real para ser conferido: [IMPORTAR-HRC.md](IMPORTAR-HRC.md). Faltam o piloto em 20 BB (3) e as demais profundidades (4).
 
 ## Procedência e confiança
 
@@ -111,7 +111,7 @@ Uma solução de solver declara, em `source`:
 }
 ```
 
-Cada range pode trazer ainda `ev` (por mão e ação, em BB), `sizes` (por ação, em BB) e `unreached` (mãos que nunca chegam à situação na solução).
+Cada range pode trazer ainda `ev` (por mão e ação, em BB), `sizes` (por ação, em BB), `reach` (parte das vezes em que a mão chega à situação) e `unreached` (mãos que nunca chegam à situação na solução).
 
 - `getDataStatus` calcula o selo. Verificado exige `checked`, `exact`, `accuracy` e `original`.
 - Importar pela Biblioteca sempre remove `checked`: o app não tem como conferir o arquivo original.
@@ -175,10 +175,11 @@ conjunto oficial (somente leitura)  →  range salvo  →  rascunho
 
 | Indicador | Conta |
 | --- | --- |
-| Range total | combinações jogadas ÷ 1.326 |
+| Range total | combinações jogadas ÷ total |
 | Combinações | combinações da mão × frequência. AKs com 80% de raise: 4 × 0,8 = 3,2 |
 | Tipos de mão | mãos jogadas ao menos uma vez, de 169 |
-| Frequência de uma ação | combinações da ação ÷ 1.326 |
+| Frequência de uma ação | combinações da ação ÷ total |
+| Total | 1.326, ou só o que chega à situação quando a solução informa `reach` e `unreached` |
 
 - "Jogada" é qualquer ação que não seja fold. Na visão de 3-Bet, só 3-bet e all-in.
 - Mão sem dados tem linha própria e nunca conta como fold.
@@ -203,6 +204,6 @@ public/                 manifesto e ícones
 
 ## Em aberto
 
-- **Peso de chegada:** contra 3-bet, uma mão aberta só em parte das vezes chega com menos combinações. As estatísticas ainda não ponderam isso. Depende do que o solver exporta.
+- **Contra all-in:** responder a um open ou 3-bet all-in, comum em 20 BB, ainda não tem situação própria.
 - **SB vs BB após limp:** as respostas ao limp do SB exigem a ação "Check" e uma linha própria.
 - **Stacks de Push/Fold:** 15 e 10 BB são comuns nessa situação. Basta incluí-los em `config/stacks.ts` e na lista da situação.
