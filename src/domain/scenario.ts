@@ -30,8 +30,20 @@ export function getStacks(situation: SituationId, set?: RangeSet): StackDepth[] 
   return [...new Set([...stacks, ...inSet.map(({ scenario }) => scenario.stack)])].sort((a, b) => b - a)
 }
 
-export const getPositions = (situation: SituationId, set?: RangeSet): PositionId[] =>
-  getTable(set).filter((position) => SITUATIONS[situation].spots[position])
+/** Quem participa da situação nesta mesa. Sem nenhum oponente possível, a posição fica de fora. */
+export function getPositions(situation: SituationId, set?: RangeSet): PositionId[] {
+  const { spots, formats } = SITUATIONS[situation]
+  if (set && formats && !formats.includes(set.format)) return []
+  const table = getTable(set)
+  return table.filter((position) => {
+    const spot = spots[position]
+    return spot && (!spot.versus || spot.versus.some((id) => table.includes(id)))
+  })
+}
+
+/** Situações que existem na mesa. Em 3-Max, por exemplo, ninguém enfrenta um raise fora dos blinds. */
+export const getSituations = (set?: RangeSet): SituationId[] =>
+  SITUATION_ORDER.filter((id) => getPositions(id, set).length > 0)
 
 export const getOpponents = (scenario: Pick<Scenario, 'situation' | 'position'>, set?: RangeSet): PositionId[] =>
   getTable(set).filter((position) => getSpot(scenario)?.versus?.includes(position))
@@ -58,7 +70,9 @@ export function isPlayable(scenario: Scenario): boolean {
  * Transforma qualquer escolha em um cenário válido, preservando o que for possível.
  * O que deixou de existir vai para a opção mais próxima do fim da mesa.
  */
-export function normalizeScenario({ situation, position, stack, versus }: Scenario, set?: RangeSet): Scenario {
+export function normalizeScenario({ position, stack, versus, ...chosen }: Scenario, set?: RangeSet): Scenario {
+  const situations = getSituations(set)
+  const situation = situations.includes(chosen.situation) ? chosen.situation : situations[0]
   const positions = getPositions(situation, set)
   const stacks = getStacks(situation, set)
   const nextPosition = positions.includes(position) ? position : positions[positions.length - 1]

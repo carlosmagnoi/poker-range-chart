@@ -107,8 +107,9 @@ describe('dados de exemplo', () => {
     expect(new Set(ranges.map((range) => JSON.stringify(range?.hands))).size).toBe(20)
   })
 
-  it('têm ao menos um cenário em cada situação', () => {
+  it('têm ao menos um cenário em cada situação, menos nas de all-in', () => {
     for (const situation of SITUATION_ORDER) {
+      if (situation === 'facing-allin' || situation === 'allin-overcall') continue
       const scenario = findScenarioWithData(set, situation)
       expect(scenario?.situation).toBe(situation)
       expect(findRange(set, scenario!)).toBeDefined()

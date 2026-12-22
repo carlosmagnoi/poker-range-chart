@@ -18,7 +18,7 @@ import type {
 import { isHandId } from './hands'
 import { getActions, isPlayable, scenarioKey } from './scenario'
 
-const SOURCES: readonly string[] = ['demo', 'manual', 'imported'] satisfies SourceKind[]
+const SOURCES: readonly string[] = ['demo', 'manual', 'imported', 'solver'] satisfies SourceKind[]
 const TOLERANCE = 0.01
 
 type Json = Record<string, unknown>
@@ -136,9 +136,12 @@ export function parseRangeSet(value: unknown): RangeSet {
   const ranges = items.map((range, index) => parseRange(range, `ranges[${index}]`))
   const format = asOneOf<TableFormat>(raw.format, FORMAT_ORDER, 'format')
   const { label, positions } = FORMATS[format]
-  ranges.forEach(({ scenario: { position, versus } }, index) => {
+  ranges.forEach(({ scenario: { situation, position, versus } }, index) => {
     const missing = [position, versus].find((id) => id && !positions.includes(id))
     if (missing) fail(`ranges[${index}].scenario`, `${missing} não existe em ${label}`)
+    if (SITUATIONS[situation].formats?.includes(format) === false) {
+      fail(`ranges[${index}].scenario`, `${SITUATIONS[situation].label} não existe em ${label}`)
+    }
   })
   if (raw.updatedAt !== undefined && Number.isNaN(Date.parse(asText(raw.updatedAt, 'updatedAt')))) {
     fail('updatedAt', 'data inválida')

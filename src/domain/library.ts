@@ -41,9 +41,9 @@ export function duplicateSet(set: RangeSet, taken: readonly string[]): RangeSet 
 export const hasDemoRanges = ({ ranges, source }: RangeSet): boolean =>
   ranges.some((range) => (range.source ?? source).kind === 'demo')
 
-/** "Criado por você" não vale em outro computador: a origem passa a ser a declarada no arquivo. */
+/** "Criado por você" e "calculado" não se comprovam em um arquivo: a origem passa a ser a declarada nele. */
 function asImported(source: RangeSource): RangeSource {
-  if (source.kind !== 'manual') return source
+  if (source.kind !== 'manual' && source.kind !== 'solver') return source
   return {
     kind: 'imported',
     label: 'Importado',

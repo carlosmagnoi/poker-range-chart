@@ -54,7 +54,7 @@ export function EditorToolbar({ editor, onDuplicate }: Props) {
       <Tool icon={CopyPlus} label="Duplicar para outras posições" disabled={isEmpty} onClick={onDuplicate} />
       <hr />
       <Tool icon={Eraser} label="Apagar todo o range" disabled={isEmpty} onClick={editor.clear} />
-      <Tool icon={History} label="Restaurar o exemplo original" onClick={editor.restore} />
+      <Tool icon={History} label="Restaurar o original" onClick={editor.restore} />
       <p role="status" data-error={editor.saveFailed || undefined}>
         {getStatus(editor)}
       </p>

@@ -10,6 +10,8 @@ export type SituationId =
   | 'blind-defense'
   | 'sb-vs-bb'
   | 'push-fold'
+  | 'facing-allin'
+  | 'allin-overcall'
 
 /** Profundidade em big blinds. As opções válidas ficam em config/stacks.ts. */
 export type StackDepth = number
@@ -26,7 +28,7 @@ export interface Scenario {
 /** Frequência de cada ação em %, somando 100. */
 export type HandStrategy = Partial<Record<ActionId, number>>
 
-export type SourceKind = 'demo' | 'manual' | 'imported'
+export type SourceKind = 'demo' | 'manual' | 'imported' | 'solver'
 
 /** Origem dos dados: sempre exibida junto do range. */
 export interface RangeSource {
@@ -46,7 +48,7 @@ export interface Range {
 /** Parte editável de um range, sempre com a origem definida. */
 export type RangeContent = Required<Omit<Range, 'scenario'>>
 
-export type TableFormat = 'mtt-6max' | 'mtt-9max' | 'sng' | 'custom'
+export type TableFormat = 'mtt-3max' | 'mtt-6max' | 'mtt-9max' | 'sng' | 'custom'
 
 /** Conjunto de ranges: unidade da biblioteca e do arquivo JSON. */
 export interface RangeSet {

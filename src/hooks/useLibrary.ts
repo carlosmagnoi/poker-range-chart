@@ -3,8 +3,9 @@ import { createSet, duplicateSet, getFileName, importSet, isNameTaken, serialize
 import { downloadText, readJsonFile } from '../services/files'
 import {
   deleteSet,
+  getBuiltInSets,
   getDemoSet,
-  isDemoSet,
+  isBuiltIn,
   loadLibrary,
   loadSet,
   mergeRanges,
@@ -22,17 +23,18 @@ export interface Notice {
 
 const NOT_SAVED = 'O navegador recusou a gravação. O espaço pode ter acabado ou os dados do site estão bloqueados.'
 
-function readDemo(): RangeSet {
-  const { base, saved } = openSet(getDemoSet().id)
-  return mergeRanges(base, saved)
-}
+const readBuiltIn = (): RangeSet[] =>
+  getBuiltInSets().map(({ id }) => {
+    const { base, saved } = openSet(id)
+    return mergeRanges(base, saved)
+  })
 
 /** Conjuntos salvos e as operações da biblioteca. Toda falha vira um aviso em `notice`. */
 export function useLibrary() {
   const { set: active, dispatch, pending } = useRanges()
   const [library, setLibrary] = useState(loadLibrary)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const sets = [readDemo(), ...library.sets]
+  const sets = [...readBuiltIn(), ...library.sets]
   const names = sets.map(({ name }) => name)
 
   const store = (set: RangeSet, text: string): boolean => {
@@ -54,7 +56,7 @@ export function useLibrary() {
     /** Com edições pendentes, trocar de conjunto as perderia. */
     locked: pending > 0,
     notice,
-    isProtected: ({ id }: RangeSet) => isDemoSet(id),
+    isProtected: ({ id }: RangeSet) => isBuiltIn(id),
     /** Mensagem de erro para o formulário, ou null se o nome serve. */
     checkName: (name: string, except?: string): string | null => {
       if (!name.trim()) return 'Dê um nome ao conjunto.'

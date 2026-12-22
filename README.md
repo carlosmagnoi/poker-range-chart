@@ -1,6 +1,6 @@
 # Poker Range Chart
 
-Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 6-Max. React, TypeScript e Vite, sem backend.
+Consulta e estudo de ranges pré-flop para Texas Hold'em MTT. React, TypeScript e Vite, sem backend.
 
 - Matriz 13x13 interativa, com frequências por cor.
 - Filtros de situação, posição, oponente e stack.
@@ -9,7 +9,12 @@ Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 6-Max. React, TypeS
 - Estatísticas sobre as 1.326 combinações.
 - Instalável e disponível sem internet.
 
-Os ranges incluídos são exemplos gerados por fórmula. Não são GTO nem recomendação de jogo.
+O app traz dois conjuntos:
+
+| Conjunto | O que é |
+| --- | --- |
+| MTT 6-Max (exemplo) | Valores gerados por fórmula. Não são GTO nem recomendação de jogo |
+| MTT 3-Max Push/Fold | Equilíbrio calculado de all-in ou fold, de 3 a 15 BB, em Chip EV. [Como foi feito e conferido](docs/PUSHFOLD.md) |
 
 ## Executar
 

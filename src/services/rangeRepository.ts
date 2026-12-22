@@ -1,4 +1,5 @@
 import demoJson from '../data/demo/demo-range-set.json'
+import pushFoldJson from '../data/solver/pushfold-3max.json'
 import { CREATED } from '../domain/editing'
 import { createSet } from '../domain/library'
 import { parseRangeSet } from '../domain/rangeSchema'
@@ -8,15 +9,21 @@ import { listStoredKeys, readStored, removeStored, writeStored } from './storage
 
 const SET_PREFIX = 'set:'
 const ACTIVE_KEY = 'active-set'
-/** Edições sobre o conjunto de exemplo, guardadas à parte para que ele nunca mude. */
-const DEMO_EDITS_KEY = 'saved-ranges'
 
 /** Ranges que a versão 2 guardava sobre o conjunto oficial de 9 lugares. */
 const VERSION_2_EDITS_KEY = 'official-edits'
 
 const demoSet = parseRangeSet(demoJson)
 export const getDemoSet = (): RangeSet => demoSet
-export const isDemoSet = (id: string): boolean => id === demoSet.id
+
+/** Conjuntos que vêm com o app. As edições sobre eles ficam à parte, para que nunca mudem. */
+const BUILT_IN: readonly { set: RangeSet; editsKey: string }[] = [
+  { set: demoSet, editsKey: 'saved-ranges' },
+  { set: parseRangeSet(pushFoldJson), editsKey: 'edits-pushfold-3max' },
+]
+export const getBuiltInSets = (): RangeSet[] => BUILT_IN.map(({ set }) => set)
+const findBuiltIn = (id: string) => BUILT_IN.find(({ set }) => set.id === id)
+export const isBuiltIn = (id: string): boolean => findBuiltIn(id) !== undefined
 
 export function findRange(set: RangeSet, scenario: Scenario): Range | undefined {
   const key = scenarioKey(getStoredScenario(scenario))
@@ -31,14 +38,14 @@ export function mergeRanges(set: RangeSet, saved: readonly Range[]): RangeSet {
 
 const readRaw = (key: string) => readStored<unknown>(key, null, (value): value is unknown => value !== undefined)
 
-function loadDemoEdits(): Range[] {
-  const raw = readRaw(DEMO_EDITS_KEY)
+function loadEdits(key: string): Range[] {
+  const raw = readRaw(key)
   if (raw === null) return []
   try {
     return parseRangeSet(raw).ranges
   } catch (error) {
     // Guarda o conteúdo ilegível antes que um novo salvamento o substitua.
-    writeStored(`${DEMO_EDITS_KEY}-ilegivel`, raw)
+    writeStored(`${key}-ilegivel`, raw)
     console.warn('Ranges salvos ignorados:', error)
     return []
   }
@@ -85,8 +92,11 @@ export interface OpenSet {
 }
 
 export function openSet(id: string): OpenSet {
-  const set = isDemoSet(id) ? undefined : loadSet(id)
-  return set ? { base: { ...set, ranges: [] }, saved: set.ranges } : { base: demoSet, saved: loadDemoEdits() }
+  const builtIn = findBuiltIn(id)
+  const set = builtIn ? undefined : loadSet(id)
+  if (set) return { base: { ...set, ranges: [] }, saved: set.ranges }
+  const { set: base, editsKey } = builtIn ?? BUILT_IN[0]
+  return { base, saved: loadEdits(editsKey) }
 }
 
 /** Aqui não há conjunto oficial: o que foi criado sobre ele vira um conjunto do usuário. */
@@ -114,10 +124,12 @@ export function updateSavedRanges(
   base: RangeSet,
   update: (current: readonly Range[]) => Range[],
 ): Range[] | null {
-  if (isDemoSet(base.id)) {
-    const ranges = update(loadDemoEdits())
-    const edits: RangeSet = { ...base, id: DEMO_EDITS_KEY, name: 'Ranges editados', source: CREATED, ranges }
-    return writeStored(DEMO_EDITS_KEY, edits) ? ranges : null
+  const builtIn = findBuiltIn(base.id)
+  if (builtIn) {
+    const { editsKey } = builtIn
+    const ranges = update(loadEdits(editsKey))
+    const edits: RangeSet = { ...base, id: editsKey, name: 'Ranges editados', source: CREATED, ranges }
+    return writeStored(editsKey, edits) ? ranges : null
   }
   const current = loadSet(base.id) ?? { ...base, ranges: [] }
   const ranges = update(current.ranges)

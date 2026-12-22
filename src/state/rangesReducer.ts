@@ -12,7 +12,7 @@ export interface Draft {
 }
 
 export interface RangesState {
-  /** Conjunto aberto: identidade e ranges originais, que só existem no de exemplo. */
+  /** Conjunto aberto: identidade e ranges originais, que só existem nos que vêm com o app. */
   base: RangeSet
   saved: readonly Range[]
   /** Um rascunho por cenário já editado nesta visita. */

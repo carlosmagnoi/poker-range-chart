@@ -11,7 +11,7 @@ interface Props {
   onUse: () => void
   onDuplicate: () => void
   onExport: () => void
-  /** Ausentes no conjunto de exemplo, que é protegido. */
+  /** Ausentes nos conjuntos que vêm com o app, que são protegidos. */
   onRename?: () => void
   onDelete?: () => void
 }

@@ -15,7 +15,7 @@ src/
   types/        hand.ts (mãos e cartas), strategy.ts (ações, cenário, range, conjunto)
   config/       ações, posições, stacks, situações e navegação
   domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação)
-  data/demo/    ranges de exemplo em JSON
+  data/         demo (exemplos) e solver (soluções calculadas), em JSON
   services/     storage (LocalStorage), rangeRepository (acesso aos ranges), files (arquivos), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
@@ -41,7 +41,7 @@ Regras garantidas por `parseRangeSet`, por onde passa todo JSON:
 - Só entram ações possíveis na situação (em RFI não existe call, por exemplo).
 - Posição e oponente precisam ser possíveis na situação e existir no formato do conjunto.
 - Cada cenário aparece uma única vez no conjunto.
-- A origem (`demo`, `manual`, `imported`) é obrigatória e aparece na interface.
+- A origem (`demo`, `manual`, `imported`, `solver`) é obrigatória e aparece na interface.
 - Mão ausente significa "sem dados", nunca fold.
 
 ## Matriz 13x13
@@ -102,7 +102,11 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 | Blind Defense | SB, BB | UTG a BTN | 3-bet, call |
 | SB vs BB | BB contra raise do SB | SB | 3-bet, call |
 | SB vs BB | SB contra 3-bet do BB | BB | 4-bet, call |
-| Push/Fold | UTG a SB, só 20 BB | | nenhuma |
+| Push/Fold | UTG a SB, 20 BB e os stacks do conjunto | | nenhuma |
+| Contra all-in | UTG+1 a BB | quem age antes | call, sem all-in |
+| Contra all-in e call | BB, só em 3-Max | | call, sem all-in |
+
+O filtro lista só as situações possíveis na mesa. Em 3-Max não existe Facing Raise, por exemplo.
 
 - **BB em RFI** fica desabilitado: o BB vence se todos desistem.
 - **3-Bet** é uma visão: não guarda ranges e destaca o 3-bet e o all-in de Facing Raise, Blind Defense e SB vs BB.
@@ -131,10 +135,12 @@ exemplo original (somente leitura)  →  range salvo  →  rascunho
 
 | Formato | Posições |
 | --- | --- |
+| MTT 3-Max | BTN, SB, BB |
 | MTT 6-Max | UTG, HJ, CO, BTN, SB, BB |
 | MTT 9-Max, Sit and Go, Personalizado | as anteriores, mais UTG+1, MP e LJ |
 
-- O conjunto de exemplo é protegido: não pode ser renomeado nem excluído. As edições sobre ele ficam em `saved-ranges`.
+- Os conjuntos que vêm com o app são protegidos: não podem ser renomeados nem excluídos. As edições sobre eles ficam à parte, em `saved-ranges` (exemplo) e `edits-pushfold-3max`.
+- Um range calculado deixa de ser `solver` quando é editado, e vira `imported` quando vem de um arquivo.
 - Cada conjunto do usuário ocupa uma chave própria (`set:<id>`), relida antes de cada gravação.
 - Um conjunto ilegível é ignorado com aviso, e seus dados não são apagados.
 - Com ranges não salvos, a troca de conjunto fica bloqueada até salvar ou descartar.
@@ -177,4 +183,3 @@ public/                 manifesto e ícones
 ## Em aberto
 
 - **SB vs BB após limp:** as respostas ao limp do SB exigem a ação "Check" e uma linha própria.
-- **Stacks de Push/Fold:** 15 e 10 BB são comuns nessa situação. Basta incluí-los em `config/stacks.ts` e na lista da situação.

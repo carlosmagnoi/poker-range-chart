@@ -13,11 +13,20 @@ const EDITED_DEMO: RangeSource = {
   note: 'Partiu dos dados de exemplo: o que você não alterou continua sendo ilustrativo.',
 }
 
+const EDITED_SOLUTION: RangeSource = {
+  kind: 'manual',
+  label: 'Editado por você',
+  note: 'Partiu de uma solução calculada, mas já não é o equilíbrio.',
+}
+
 export const EMPTY_CONTENT: RangeContent = { hands: {}, source: CREATED }
 
-/** Conteúdo alterado ou copiado deixa de ser exemplo, mas guarda de onde veio. */
-export const asOwnContent = (content: RangeContent): RangeContent =>
-  content.source.kind === 'demo' ? { ...content, source: EDITED_DEMO } : content
+/** Conteúdo alterado ou copiado deixa de ser exemplo ou solução, mas guarda de onde veio. */
+export function asOwnContent(content: RangeContent): RangeContent {
+  if (content.source.kind === 'demo') return { ...content, source: EDITED_DEMO }
+  if (content.source.kind === 'solver') return { ...content, source: EDITED_SOLUTION }
+  return content
+}
 
 export function isSameStrategy(a: HandStrategy | undefined, b: HandStrategy | undefined): boolean {
   if (!a || !b) return a === b

@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import { POSITIONS } from '../../config/positions'
-import { SITUATION_ORDER, SITUATIONS } from '../../config/situations'
+import { SITUATIONS } from '../../config/situations'
 import { STACK_DEPTHS } from '../../config/stacks'
-import { getOpponents, getPositions, getStacks, getTable } from '../../domain/scenario'
+import { getOpponents, getPositions, getSituations, getStacks, getTable } from '../../domain/scenario'
 import { useRanges } from '../../state/RangesContext'
 import { useScenario } from '../../state/ScenarioContext'
 import type { SituationId } from '../../types/strategy'
@@ -28,7 +28,7 @@ export function ScenarioFilters() {
           aria-describedby={`${selectId}-help`}
           onChange={(event) => changeScenario({ situation: event.target.value as SituationId })}
         >
-          {SITUATION_ORDER.map((id) => (
+          {getSituations(set).map((id) => (
             <option key={id} value={id}>
               {SITUATIONS[id].label}
             </option>
