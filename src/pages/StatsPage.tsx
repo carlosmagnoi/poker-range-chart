@@ -4,7 +4,7 @@ import { ActionTable } from '../components/stats/ActionTable'
 import { GroupTable } from '../components/stats/GroupTable'
 import { SpotComparison } from '../components/stats/SpotComparison'
 import { StackedBar } from '../components/stats/StackedBar'
-import { DataOrigin } from '../components/ui/DataOrigin'
+import { SourceNotice } from '../components/ui/SourceNotice'
 import { SITUATIONS } from '../config/situations'
 import { describeScenario } from '../domain/describeScenario'
 import { formatNumber, formatPercent } from '../domain/format'
@@ -13,7 +13,7 @@ import { useActiveRange } from '../hooks/useActiveRange'
 
 export function StatsPage() {
   const { set, scenario, range, source, highlights } = useActiveRange()
-  const stats = range && computeStats(range, highlights)
+  const stats = range && computeStats(range.hands, highlights)
 
   return (
     <div className="stats">
@@ -25,22 +25,22 @@ export function StatsPage() {
       </header>
       <aside>
         <ScenarioFilters />
-        {range && <DataOrigin range={range} source={source} format={set.format} />}
+        {range && <SourceNotice source={source} />}
       </aside>
 
       <div className="stats-main">
-        {range && stats ? (
+        {stats ? (
           <>
             <section aria-label="Tamanho do range">
               <dl className="headline">
                 <div>
                   <dt>{highlights ? '3-bet e all-in' : 'Range total'}</dt>
-                  <dd>{formatPercent(toPercent(stats.range.combos, stats.total))}</dd>
+                  <dd>{formatPercent(toPercent(stats.range.combos))}</dd>
                 </div>
                 <div>
                   <dt>Combinações</dt>
                   <dd>
-                    {formatNumber(stats.range.combos)} <small>de {formatNumber(stats.total)}</small>
+                    {formatNumber(stats.range.combos)} <small>de {formatNumber(TOTAL_COMBOS)}</small>
                   </dd>
                 </div>
                 <div>
@@ -53,7 +53,6 @@ export function StatsPage() {
               <p className="muted">
                 {stats.range.alwaysHands} {stats.range.alwaysHands === 1 ? 'tipo de mão entra' : 'tipos de mão entram'} sempre e{' '}
                 {stats.range.hands - stats.range.alwaysHands} só em parte das vezes. As combinações consideram essa frequência.
-                {stats.total < TOTAL_COMBOS && ' O total conta só o que chega a esta situação.'}
               </p>
             </section>
             <section>

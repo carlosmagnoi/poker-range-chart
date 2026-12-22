@@ -5,73 +5,38 @@
   gap: 12px;
 }
 
-.status-tag {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
+.source-tag {
   color: var(--text-soft);
   font-size: 13px;
   font-weight: 600;
 }
 
-.status-tag[data-status='verified'] {
-  color: var(--verified);
-}
-
-.status-tag[data-status='approximate'] {
+.source-tag[data-kind='demo'] {
   color: var(--notice);
 }
 
-.data-origin {
+.source-notice {
+  display: flex;
+  gap: 10px;
   color: var(--text-soft);
   font-size: 13px;
   line-height: 1.45;
 }
 
-.data-origin summary {
-  width: fit-content;
-  padding: 6px 0;
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+.source-notice svg {
+  flex: none;
+  margin-top: 1px;
 }
 
-.data-origin dl > div {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  padding: 4px 0;
-}
-
-.data-origin dd {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.data-origin li {
-  padding: 5px 0 5px 20px;
-  border-top: 1px solid var(--line);
-  color: var(--text);
-}
-
-.data-origin li::before {
-  float: left;
-  margin-left: -20px;
-  color: var(--notice);
-  content: '!';
-  font-weight: 700;
-}
-
-.data-origin li[data-ok='true']::before {
-  color: var(--verified);
-  content: '✓';
-}
-
-.data-origin small {
+.source-notice strong {
   display: block;
-  color: var(--text-soft);
-  font-size: 13px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.source-notice[data-kind='demo'] svg,
+.source-notice[data-kind='demo'] strong {
+  color: var(--notice);
 }
 
 .hand-details header {
@@ -124,16 +89,7 @@
   gap: 10px;
 }
 
-.shares small {
-  color: var(--text-soft);
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .shares dd {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

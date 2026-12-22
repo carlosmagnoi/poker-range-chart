@@ -21,7 +21,7 @@ export function getFreeName(name: string, taken: readonly string[]): string {
 }
 
 export const createSet = (name: string, format: TableFormat): RangeSet => ({
-  schemaVersion: 2,
+  schemaVersion: 1,
   id: createId(),
   name: name.trim(),
   format,
@@ -29,20 +29,20 @@ export const createSet = (name: string, format: TableFormat): RangeSet => ({
   ranges: [],
 })
 
-/** Cópia independente. Cada range leva sua origem e sua procedência. */
+/** Cópia independente. Cada range leva sua origem, então um exemplo copiado continua exemplo. */
 export function duplicateSet(set: RangeSet, taken: readonly string[]): RangeSet {
   return {
-    ...createSet(getFreeName(`${set.name} (cópia)`, taken), set.format),
+    ...createSet(getFreeName(`${set.name.replace(/ \(exemplo\)$/, '')} (cópia)`, taken), set.format),
     ranges: set.ranges.map((range) => ({ ...range, source: range.source ?? set.source })),
   }
 }
 
-/**
- * "Criado por você" não vale em outro computador: a origem passa a ser a declarada no arquivo.
- * A procedência de um solver é mantida, mas o app não tem como conferi-la.
- */
+/** Um conjunto do usuário pode conter ranges copiados do exemplo e ainda não editados. */
+export const hasDemoRanges = ({ ranges, source }: RangeSet): boolean =>
+  ranges.some((range) => (range.source ?? source).kind === 'demo')
+
+/** "Criado por você" não vale em outro computador: a origem passa a ser a declarada no arquivo. */
 function asImported(source: RangeSource): RangeSource {
-  if (source.kind === 'solver') return { ...source, solution: { ...source.solution, checked: false } }
   if (source.kind !== 'manual') return source
   return {
     kind: 'imported',
@@ -54,9 +54,6 @@ function asImported(source: RangeSource): RangeSource {
 /** Valida o arquivo e o transforma em um conjunto novo, sem substituir nenhum existente. */
 export function importSet(json: unknown, taken: readonly string[]): RangeSet {
   const set = parseRangeSet(json)
-  if (set.ranges.length === 0 && ((json as RangeSet).ranges?.length ?? 0) > 0) {
-    throw new Error('o arquivo só contém os antigos dados de exemplo, que foram removidos do app')
-  }
   return {
     ...set,
     id: createId(),

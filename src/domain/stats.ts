@@ -10,7 +10,7 @@ export const TOTAL_COMBOS = MATRIX.reduce((total, { kind }) => total + COMBOS_PE
 export interface Tally {
   /** Tipos de mão que aparecem ao menos uma vez, de 169. */
   hands: number
-  /** Combinações ponderadas pela frequência e por quanto a mão chega à situação. */
+  /** Combinações ponderadas pela frequência, de 1.326. */
   combos: number
 }
 
@@ -21,8 +21,6 @@ export interface GroupStats extends Tally {
 }
 
 export interface RangeStats {
-  /** Combinações que chegam à situação: 1.326, menos quando parte das mãos ficou pelo caminho. */
-  total: number
   /** Mãos jogadas: qualquer ação que não seja fold ou, em uma visão, as ações destacadas. */
   range: Tally & { alwaysHands: number }
   actions: (Tally & { action: ActionId })[]
@@ -34,12 +32,7 @@ export interface RangeStats {
 const KINDS: readonly HandKind[] = ['pair', 'suited', 'offsuit']
 
 /** AKs com 80% de raise soma 1 tipo de mão e 4 × 0,8 = 3,2 combinações em raise. */
-export function computeStats(
-  { hands, reach, unreached }: Pick<Range, 'hands' | 'reach' | 'unreached'>,
-  highlights?: readonly ActionId[],
-): RangeStats {
-  const absent = new Set(unreached)
-  let total = 0
+export function computeStats(hands: Range['hands'], highlights?: readonly ActionId[]): RangeStats {
   const counts = (action: ActionId) => (highlights ? highlights.includes(action) : action !== 'fold')
   const actions = new Map<ActionId, Tally>()
   const range = { hands: 0, combos: 0, alwaysHands: 0 }
@@ -49,9 +42,7 @@ export function computeStats(
   )
 
   for (const { id, kind } of MATRIX) {
-    if (absent.has(id)) continue
-    const combos = COMBOS_PER_KIND[kind] * (reach?.[id] ?? 1)
-    total += combos
+    const combos = COMBOS_PER_KIND[kind]
     const group = groups.get(kind)!
     group.totalHands += 1
     group.totalCombos += combos
@@ -78,7 +69,6 @@ export function computeStats(
   }
 
   return {
-    total,
     range,
     missing,
     groups: [...groups.values()],
@@ -89,5 +79,5 @@ export function computeStats(
   }
 }
 
-/** Parte do total, em %. */
-export const toPercent = (combos: number, total: number): number => total === 0 ? 0 : (combos / total) * 100
+/** Parte das 1.326 combinações, em %. */
+export const toPercent = (combos: number, total = TOTAL_COMBOS): number => (combos / total) * 100

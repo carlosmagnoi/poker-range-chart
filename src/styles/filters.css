@@ -111,11 +111,6 @@
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
 
-.segmented > div[data-wrap] span {
-  font-size: 13px;
-  font-stretch: 80%;
-}
-
 .segmented input:hover:enabled:not(:checked) + span {
   background: var(--surface-hover);
   color: var(--text);
@@ -144,18 +139,11 @@
 }
 
 .no-data strong {
-  display: flex;
-  gap: 9px;
+  display: block;
   margin-bottom: 4px;
   color: var(--text);
   font-size: 16px;
   font-weight: 600;
-}
-
-.no-data strong svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--notice);
 }
 
 .button-secondary {

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { solverSet, testSet } from '../test/fixtures'
-import { getDataStatus } from './dataStatus'
-import { CREATED } from './editing'
-import { createSet, duplicateSet, getFileName, getFreeName, importSet, serializeSet } from './library'
+import { getDemoSet } from '../services/rangeRepository'
+import { applyStrategy, asOwnContent } from './editing'
+import { createSet, duplicateSet, getFileName, getFreeName, hasDemoRanges, importSet, serializeSet } from './library'
 import { parseRangeSet } from './rangeSchema'
 
-const original = testSet
+const demo = getDemoSet()
 
 describe('conjuntos', () => {
   it('evita nomes repetidos, sem diferenciar maiúsculas', () => {
@@ -14,50 +13,39 @@ describe('conjuntos', () => {
     expect(getFreeName('Novo (2)', ['Novo (2)'])).toBe('Novo (3)')
   })
 
-  it('duplica com identidade própria e mantém a origem em cada range', () => {
-    const copy = duplicateSet(original, [])
-    expect(copy.id).not.toBe(original.id)
-    expect(copy.name).toBe('Conjunto de teste (cópia)')
-    expect(copy.ranges).toHaveLength(original.ranges.length)
-    expect(copy.ranges.every((range) => range.source?.label === 'Teste')).toBe(true)
+  it('duplica com identidade própria e mantém o aviso de exemplo em cada range', () => {
+    const copy = duplicateSet(demo, [])
+    expect(copy.id).not.toBe(demo.id)
+    expect(copy.name).toBe('MTT 6-Max (cópia)')
+    expect(copy.ranges).toHaveLength(demo.ranges.length)
+    expect(hasDemoRanges(copy)).toBe(true)
+    expect(hasDemoRanges(createSet('Vazio', 'custom'))).toBe(false)
+    expect(copy.ranges.every((range) => range.source?.kind === 'demo')).toBe(true)
   })
 
   it('exporta e importa sem perder dados', () => {
-    const imported = importSet(JSON.parse(serializeSet(original)), [original.name])
-    expect(imported.ranges).toEqual(original.ranges)
-    expect(imported.name).toBe('Conjunto de teste (2)')
+    const imported = importSet(JSON.parse(serializeSet(demo)), [demo.name])
+    expect(imported.ranges).toEqual(demo.ranges)
+    expect(imported.source.kind).toBe('demo')
+    expect(imported.name).toBe('MTT 6-Max (exemplo) (2)')
     const empty = createSet('Vazio', 'sng')
     expect(importSet(JSON.parse(serializeSet(empty)), []).ranges).toEqual([])
   })
 
-  it('troca "você" pela origem declarada', () => {
-    const set = { ...createSet('Meu', 'mtt-6max'), ranges: [{ ...original.ranges[0], source: CREATED }] }
+  it('troca "você" pela origem declarada e preserva o aviso de que partiu do exemplo', () => {
+    const [range] = demo.ranges
+    const edited = applyStrategy(asOwnContent({ hands: range.hands, source: demo.source }), ['AA'], { fold: 100 })
+    const set = { ...createSet('Meu', 'mtt-6max'), ranges: [{ ...range, ...edited }] }
     const imported = importSet(JSON.parse(serializeSet(set)), [])
     expect(imported.source).toMatchObject({ kind: 'imported', note: 'Origem no arquivo: Criado por você.' })
+    expect(imported.ranges[0].source?.note).toContain('Partiu dos dados de exemplo')
     expect(importSet(JSON.parse(serializeSet(imported)), []).ranges).toEqual(imported.ranges)
-  })
-
-  it('um arquivo não se declara verificado', () => {
-    const set = solverSet()
-    expect(getDataStatus(set.ranges[0], set.source)).toBe('verified')
-    const imported = importSet(JSON.parse(serializeSet(set)), [])
-    expect(getDataStatus(imported.ranges[0], imported.source)).toBe('approximate')
-  })
-
-  it('descarta os antigos dados de exemplo, mas mantém o que o usuário editou', () => {
-    const demo = { kind: 'demo', label: 'Dados de exemplo' }
-    const [first, second] = original.ranges
-    const file = { ...original, schemaVersion: 1, source: demo }
-    expect(() => importSet({ ...file, ranges: [first] }, [])).toThrow('antigos dados de exemplo')
-    const kept = parseRangeSet({ ...file, ranges: [first, { ...second, source: CREATED }] })
-    expect(kept.ranges).toEqual([{ ...second, source: CREATED }])
-    expect(kept.source.kind).toBe('imported')
   })
 
   it('recusa posição que não existe no formato', () => {
     const range = { scenario: { situation: 'rfi', position: 'LJ', stack: 50 }, hands: {} }
-    expect(() => parseRangeSet({ ...original, ranges: [range] })).toThrow('LJ não existe em MTT 6-Max')
-    expect(parseRangeSet({ ...original, format: 'mtt-9max', ranges: [range] }).ranges).toHaveLength(1)
+    expect(() => parseRangeSet({ ...demo, ranges: [range] })).toThrow('LJ não existe em MTT 6-Max')
+    expect(parseRangeSet({ ...demo, format: 'mtt-9max', ranges: [range] }).ranges).toHaveLength(1)
   })
 
   it('gera nomes de arquivo seguros', () => {

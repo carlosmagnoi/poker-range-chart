@@ -8,7 +8,6 @@ import { HandMatrix } from '../matrix/HandMatrix'
 
 interface Props {
   hands: Range['hands']
-  unreached?: Range['unreached']
   highlights?: readonly ActionId[]
   selection: HandSelection
 }
@@ -25,7 +24,7 @@ function getBlock(from: HandId, to: HandId): HandId[] {
  * Seleção múltipla: clique alterna, arrastar pinta e Shift+clique marca um bloco.
  * No toque só o clique vale, para o dedo continuar rolando a página.
  */
-export function EditableMatrix({ hands, unreached, highlights, selection: { selection, mark } }: Props) {
+export function EditableMatrix({ hands, highlights, selection: { selection, mark } }: Props) {
   const [active, setActive] = useState<HandId>(MATRIX[0].id)
   const byMouse = useRef(false)
   /** Arraste em curso: inclui ou retira mãos, conforme a primeira. */
@@ -64,7 +63,6 @@ export function EditableMatrix({ hands, unreached, highlights, selection: { sele
   return (
     <HandMatrix
       hands={hands}
-      unreached={unreached}
       highlights={highlights}
       selection={selection}
       multiselectable

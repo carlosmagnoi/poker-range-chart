@@ -15,11 +15,11 @@ export const FORMATS: Record<TableFormat, FormatConfig> = {
   custom: { label: 'Personalizado', positions: POSITION_ORDER },
 }
 
-export const FORMAT_ORDER: readonly TableFormat[] = ['mtt-9max', 'mtt-6max', 'sng', 'custom']
+export const FORMAT_ORDER: readonly TableFormat[] = ['mtt-6max', 'mtt-9max', 'sng', 'custom']
 
 export const NAME_SUGGESTIONS: readonly string[] = [
-  'MTT 9-Max',
   'MTT 6-Max',
+  'MTT 9-Max',
   'Sit and Go',
   'Estratégia conservadora',
   'Estratégia agressiva',

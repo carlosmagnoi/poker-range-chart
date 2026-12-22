@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { applyStrategy, asOwnContent } from '../domain/editing'
 import { parseRangeSet } from '../domain/rangeSchema'
-import { findRange, mergeRanges } from '../services/rangeRepository'
-import { solverSet, testSet } from '../test/fixtures'
+import { findRange, getDemoSet, mergeRanges } from '../services/rangeRepository'
 import type { Scenario } from '../types/strategy'
 import { getBaseContent, getDirtyDrafts, getDraft, mergeDrafts, type RangesAction, rangesReducer, type RangesState } from './rangesReducer'
 
-const base = testSet
+const base = getDemoSet()
 const initial: RangesState = { base, saved: [], drafts: {}, clipboard: null }
 const UTG: Scenario = { situation: 'rfi', position: 'UTG', stack: 100 }
 const CO: Scenario = { ...UTG, position: 'CO' }
@@ -30,11 +29,11 @@ describe('rascunhos', () => {
     expect(findRange(base, UTG)?.hands.AA).toEqual({ raise: 100 })
   })
 
-  it('salva só o que mudou, em formato válido e com a origem mantida', () => {
+  it('salva só o que mudou, em formato válido e com a origem indicada', () => {
     const edited = run(initial, foldAces(UTG))
     const saved = mergeDrafts(edited, [])
     expect(saved).toHaveLength(1)
-    expect(saved[0].source?.label).toBe('Teste')
+    expect(saved[0].source?.label).toBe('Editado por você')
     expect(parseRangeSet(JSON.parse(JSON.stringify({ ...base, ranges: saved }))).ranges).toEqual(saved)
 
     const after = run(edited, { type: 'saved', saved })
@@ -59,12 +58,6 @@ describe('rascunhos', () => {
     for (const target of targets) expect(getDraft(copied, target).history.present.hands).toEqual(findRange(base, UTG)?.hands)
     expect(getDirtyDrafts(run(copied, { type: 'undo', scenario: CO }))).toHaveLength(1)
     expect(mergeDrafts(copied, [])).toHaveLength(2)
-  })
-
-  it('um range sem origem própria usa a do conjunto', () => {
-    const { ranges, ...set } = solverSet()
-    const draft = getDraft({ ...initial, base: { ...set, ranges: [] }, saved: ranges }, ranges[0].scenario)
-    expect(draft.history.present.source.kind).toBe('solver')
   })
 
   it('editar pela visão de 3-Bet altera o range que guarda os dados', () => {

@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "demo": "node scripts/generate-demo.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

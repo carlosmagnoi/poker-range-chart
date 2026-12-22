@@ -4,12 +4,7 @@ import { type RangeStats, toPercent } from '../../domain/stats'
 import type { ActionId } from '../../types/strategy'
 import { actionColor } from '../matrix/cellBackground'
 
-interface Props {
-  stats: RangeStats
-  highlights?: readonly ActionId[]
-}
-
-export function ActionTable({ stats: { total, actions, missing }, highlights }: Props) {
+export function ActionTable({ stats: { actions, missing }, highlights }: { stats: RangeStats; highlights?: readonly ActionId[] }) {
   return (
     <table className="stats-table">
       <thead>
@@ -28,7 +23,7 @@ export function ActionTable({ stats: { total, actions, missing }, highlights }: 
               {ACTIONS[action].label}
             </th>
             <td>
-              <strong>{formatPercent(toPercent(combos, total))}</strong>
+              <strong>{formatPercent(toPercent(combos))}</strong>
             </td>
             <td>{formatNumber(combos)}</td>
             <td>{hands}</td>
@@ -41,7 +36,7 @@ export function ActionTable({ stats: { total, actions, missing }, highlights }: 
               Sem dados
             </th>
             <td>
-              <strong>{formatPercent(toPercent(missing.combos, total))}</strong>
+              <strong>{formatPercent(toPercent(missing.combos))}</strong>
             </td>
             <td>{formatNumber(missing.combos)}</td>
             <td>{missing.hands}</td>

@@ -1,3 +1,4 @@
+import demoJson from '../data/demo/demo-range-set.json'
 import { CREATED } from '../domain/editing'
 import { createSet } from '../domain/library'
 import { parseRangeSet } from '../domain/rangeSchema'
@@ -7,28 +8,15 @@ import { listStoredKeys, readStored, removeStored, writeStored } from './storage
 
 const SET_PREFIX = 'set:'
 const ACTIVE_KEY = 'active-set'
-/** Edições sobre o conjunto oficial, guardadas à parte para que ele nunca mude. */
-const EDITS_KEY = 'official-edits'
-/** Edições feitas sobre os antigos dados de exemplo, de 6 lugares. */
-const LEGACY_EDITS_KEY = 'saved-ranges'
-const LEGACY_SET_ID = 'mtt-6max-editado'
+/** Edições sobre o conjunto de exemplo, guardadas à parte para que ele nunca mude. */
+const DEMO_EDITS_KEY = 'saved-ranges'
 
-const solutions = import.meta.glob<unknown>('../data/gto/*.json', { eager: true, import: 'default' })
+/** Ranges que a versão 2 guardava sobre o conjunto oficial de 9 lugares. */
+const VERSION_2_EDITS_KEY = 'official-edits'
 
-/** Soluções incluídas no app. Sem arquivos em data/gto, o conjunto existe, mas vazio. */
-const officialSet: RangeSet = parseRangeSet({
-  schemaVersion: 2,
-  id: 'gto-mtt-9max',
-  name: 'GTO MTT 9-Max',
-  format: 'mtt-9max',
-  source: { kind: 'imported', label: 'Conjunto oficial do app' },
-  ranges: Object.values(solutions).flatMap((json) => {
-    const { ranges, source } = parseRangeSet(json)
-    return ranges.map((range) => ({ ...range, source: range.source ?? source }))
-  }),
-})
-export const getOfficialSet = (): RangeSet => officialSet
-export const isOfficialSet = (id: string): boolean => id === officialSet.id
+const demoSet = parseRangeSet(demoJson)
+export const getDemoSet = (): RangeSet => demoSet
+export const isDemoSet = (id: string): boolean => id === demoSet.id
 
 export function findRange(set: RangeSet, scenario: Scenario): Range | undefined {
   const key = scenarioKey(getStoredScenario(scenario))
@@ -43,14 +31,14 @@ export function mergeRanges(set: RangeSet, saved: readonly Range[]): RangeSet {
 
 const readRaw = (key: string) => readStored<unknown>(key, null, (value): value is unknown => value !== undefined)
 
-function loadEdits(): Range[] {
-  const raw = readRaw(EDITS_KEY)
+function loadDemoEdits(): Range[] {
+  const raw = readRaw(DEMO_EDITS_KEY)
   if (raw === null) return []
   try {
     return parseRangeSet(raw).ranges
   } catch (error) {
     // Guarda o conteúdo ilegível antes que um novo salvamento o substitua.
-    writeStored(`${EDITS_KEY}-ilegivel`, raw)
+    writeStored(`${DEMO_EDITS_KEY}-ilegivel`, raw)
     console.warn('Ranges salvos ignorados:', error)
     return []
   }
@@ -97,26 +85,26 @@ export interface OpenSet {
 }
 
 export function openSet(id: string): OpenSet {
-  const set = isOfficialSet(id) ? undefined : loadSet(id)
-  return set ? { base: { ...set, ranges: [] }, saved: set.ranges } : { base: officialSet, saved: loadEdits() }
+  const set = isDemoSet(id) ? undefined : loadSet(id)
+  return set ? { base: { ...set, ranges: [] }, saved: set.ranges } : { base: demoSet, saved: loadDemoEdits() }
 }
 
-/** Edições antigas viram um conjunto pessoal de 6 lugares, já que o oficial é de 9. */
-function migrateLegacyEdits() {
-  const raw = readRaw(LEGACY_EDITS_KEY)
+/** Aqui não há conjunto oficial: o que foi criado sobre ele vira um conjunto do usuário. */
+function keepVersion2Edits() {
+  const raw = readRaw(VERSION_2_EDITS_KEY)
   if (raw === null) return
   try {
     const { ranges } = parseRangeSet(raw)
-    const set = { ...createSet('MTT 6-Max (suas edições)', 'mtt-6max'), id: LEGACY_SET_ID, ranges }
-    if (ranges.length === 0 || saveSet(set)) removeStored(LEGACY_EDITS_KEY)
+    const set = { ...createSet('MTT 9-Max (seus ranges)', 'mtt-9max'), id: 'mtt-9max-pessoal', ranges }
+    if (ranges.length === 0 || saveSet(set)) removeStored(VERSION_2_EDITS_KEY)
   } catch (error) {
-    console.warn('Edições antigas mantidas, mas ilegíveis:', error)
+    console.warn('Ranges da versão 2 mantidos, mas ilegíveis:', error)
   }
 }
 
 export function openActiveSet(): OpenSet {
-  migrateLegacyEdits()
-  return openSet(readStored(ACTIVE_KEY, officialSet.id, (value) => typeof value === 'string'))
+  keepVersion2Edits()
+  return openSet(readStored(ACTIVE_KEY, demoSet.id, (value) => typeof value === 'string'))
 }
 
 export const rememberActiveSet = (id: string): boolean => writeStored(ACTIVE_KEY, id)
@@ -126,10 +114,10 @@ export function updateSavedRanges(
   base: RangeSet,
   update: (current: readonly Range[]) => Range[],
 ): Range[] | null {
-  if (isOfficialSet(base.id)) {
-    const ranges = update(loadEdits())
-    const edits: RangeSet = { ...base, id: EDITS_KEY, name: 'Ranges editados', source: CREATED, ranges }
-    return writeStored(EDITS_KEY, edits) ? ranges : null
+  if (isDemoSet(base.id)) {
+    const ranges = update(loadDemoEdits())
+    const edits: RangeSet = { ...base, id: DEMO_EDITS_KEY, name: 'Ranges editados', source: CREATED, ranges }
+    return writeStored(DEMO_EDITS_KEY, edits) ? ranges : null
   }
   const current = loadSet(base.id) ?? { ...base, ranges: [] }
   const ranges = update(current.ranges)

@@ -16,7 +16,7 @@ interface Props {
 
 export function SetFormDialog({ title, confirmLabel, initialName = '', withFormat, checkName, onSubmit, onClose }: Props) {
   const [name, setName] = useState(initialName)
-  const [format, setFormat] = useState<TableFormat>('mtt-9max')
+  const [format, setFormat] = useState<TableFormat>('mtt-6max')
   const [error, setError] = useState<string | null>(null)
   const id = useId()
 

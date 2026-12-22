@@ -6,12 +6,11 @@ import { SelectionTools } from '../components/editor/SelectionTools'
 import { StrategyForm } from '../components/editor/StrategyForm'
 import { ScenarioFilters } from '../components/filters/ScenarioFilters'
 import { RangeSummary } from '../components/stats/RangeSummary'
-import { DataOrigin } from '../components/ui/DataOrigin'
+import { SourceNotice } from '../components/ui/SourceNotice'
 import { SITUATIONS } from '../config/situations'
 import { getCommonStrategy, getMissingHands } from '../domain/editing'
 import { MATRIX } from '../domain/hands'
 import { getActions } from '../domain/scenario'
-import { findRange } from '../services/rangeRepository'
 import { useEditorShortcuts } from '../hooks/useEditorShortcuts'
 import { useHandSelection } from '../hooks/useHandSelection'
 import { useRangeEditor } from '../hooks/useRangeEditor'
@@ -22,10 +21,7 @@ export function RangeEditorPage() {
   const editor = useRangeEditor()
   const selection = useHandSelection()
   const [duplicating, setDuplicating] = useState(false)
-  const { set, scenario, stored, content } = editor
-  // Enquanto não for editado, o range de solver mantém o que a solução diz sobre as mãos ausentes.
-  const solution = content.source.kind === 'solver' ? findRange(set, stored) : undefined
-  const unreached = solution?.unreached
+  const { scenario, stored, content } = editor
   const missing = getMissingHands(content)
   const common = getCommonStrategy(content, selection.selection)
 
@@ -44,7 +40,6 @@ export function RangeEditorPage() {
       <div className="chart-stage">
         <EditableMatrix
           hands={content.hands}
-          unreached={unreached}
           highlights={SITUATIONS[scenario.situation].highlights}
           selection={selection}
         />
@@ -54,7 +49,7 @@ export function RangeEditorPage() {
         {stored.situation !== scenario.situation && (
           <p className="muted">As alterações vão para o range de {SITUATIONS[stored.situation].label}.</p>
         )}
-        <RangeSummary data={solution ?? content} highlights={SITUATIONS[scenario.situation].highlights} />
+        <RangeSummary hands={content.hands} highlights={SITUATIONS[scenario.situation].highlights} />
         <SelectionTools selection={selection} />
         <StrategyForm
           // Recomeça da estratégia das mãos escolhidas sempre que ela muda.
@@ -64,7 +59,7 @@ export function RangeEditorPage() {
           count={selection.selection.size}
           onApply={(strategy) => editor.apply(selection.selection, strategy)}
         />
-        {missing.length > 0 && !unreached && (
+        {missing.length > 0 && (
           <div className="missing">
             <p>
               {missing.length} {missing.length === 1 ? 'mão sem dados' : 'mãos sem dados'}
@@ -74,7 +69,7 @@ export function RangeEditorPage() {
             </button>
           </div>
         )}
-        <DataOrigin range={solution ?? { ...content, scenario: stored }} source={content.source} format={set.format} />
+        <SourceNotice source={content.source} />
       </aside>
       {duplicating && <DuplicateDialog editor={editor} onClose={() => setDuplicating(false)} />}
     </div>

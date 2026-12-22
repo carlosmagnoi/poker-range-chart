@@ -12,10 +12,8 @@ export function SpotComparison({ set, highlights }: { set: RangeSet; highlights?
   const { scenario, changeScenario } = useScenario()
   const current = scenarioKey(scenario)
   const rows = getSpots(scenario, set).map((spot) => {
-    const range = findRange(set, spot)
-    return range && Object.keys(range.hands).length > 0
-      ? { spot, stats: computeStats(range, highlights) }
-      : { spot, stats: null }
+    const hands = findRange(set, spot)?.hands ?? {}
+    return { spot, stats: Object.keys(hands).length > 0 ? computeStats(hands, highlights) : null }
   })
   const empty = rows.filter(({ stats }) => !stats).length
 
@@ -28,13 +26,13 @@ export function SpotComparison({ set, highlights }: { set: RangeSet; highlights?
               <button
                 type="button"
                 aria-pressed={scenarioKey(spot) === current}
-                aria-label={`${describeSpot(spot)}: ${formatPercent(toPercent(stats.range.combos, stats.total))}`}
+                aria-label={`${describeSpot(spot)}: ${formatPercent(toPercent(stats.range.combos))}`}
                 onClick={() => changeScenario(spot)}
               >
                 {describeSpot(spot)}
               </button>
               <StackedBar stats={stats} highlights={highlights} />
-              <strong>{formatPercent(toPercent(stats.range.combos, stats.total))}</strong>
+              <strong>{formatPercent(toPercent(stats.range.combos))}</strong>
             </li>
           ) : null,
         )}

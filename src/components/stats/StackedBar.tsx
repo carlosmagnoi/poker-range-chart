@@ -9,8 +9,8 @@ interface Props {
   highlights?: readonly ActionId[]
 }
 
-/** As combinações divididas por ação. Cada trecho mostra seus valores ao passar o mouse. */
-export function StackedBar({ stats: { total, actions, missing }, highlights }: Props) {
+/** As 1.326 combinações divididas por ação. Cada trecho mostra seus valores ao passar o mouse. */
+export function StackedBar({ stats: { actions, missing }, highlights }: Props) {
   const segments = [
     ...actions.map(({ action, combos }) => ({
       key: action as string,
@@ -29,7 +29,7 @@ export function StackedBar({ stats: { total, actions, missing }, highlights }: P
         <div key={key} style={{ flexGrow: combos }}>
           <span style={{ background }} />
           <p className="bar-tooltip">
-            <strong>{formatPercent(toPercent(combos, total))}</strong> {label}
+            <strong>{formatPercent(toPercent(combos))}</strong> {label}
             <br />
             {formatNumber(combos)} combinações
           </p>
