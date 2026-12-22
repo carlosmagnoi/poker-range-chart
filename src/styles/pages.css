@@ -1,0 +1,177 @@
+/* Range Chart: a matriz ocupa toda a altura e o painel fica com o que sobra. */
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 22vw, 340px);
+  height: 100%;
+}
+
+.chart-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin: 14px;
+  container-type: size;
+}
+
+/* A célula pode ficar um pouco mais larga que alta para aproveitar telas widescreen. */
+.chart-stage .matrix {
+  width: min(100cqw, 135cqh);
+  height: min(100cqh, 100cqw);
+}
+
+.chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 20px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.chart-panel .source-notice {
+  margin-top: auto;
+}
+
+.chart-hint {
+  color: var(--text-soft);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, calc(100dvh - var(--topbar) - 48px)) minmax(280px, 400px);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 24px;
+}
+
+.dashboard-matrix {
+  display: block;
+  border-radius: var(--radius);
+  transition: filter 0.2s var(--ease);
+}
+
+.dashboard-matrix:hover {
+  filter: brightness(1.12);
+}
+
+.dashboard-side {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+
+.dashboard-side h1 {
+  font-size: clamp(26px, 2.6vw, 36px);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.dashboard-scenario {
+  margin-top: -12px;
+  color: var(--text-soft);
+  font-size: 17px;
+}
+
+.composition {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.composition caption {
+  padding-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.composition th,
+.composition td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.composition th:first-child {
+  text-align: left;
+}
+
+.composition th {
+  font-weight: 500;
+}
+
+.composition thead th {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.composition small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.composition tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .chart {
+    display: block;
+    height: auto;
+  }
+
+  .chart-stage {
+    margin: 8px;
+    container-type: inline-size;
+  }
+
+  .chart-stage .matrix {
+    width: min(100cqw, 78dvh);
+    height: min(100cqw, 78dvh);
+    gap: 1px;
+  }
+
+  .chart-stage .matrix-row {
+    gap: 1px;
+  }
+
+  .chart-panel {
+    gap: 14px;
+    padding: 12px 16px 20px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 560px);
+    padding: 16px;
+  }
+
+  .dashboard-side {
+    order: -1;
+    display: contents;
+  }
+
+  .dashboard-side h1 {
+    order: -3;
+  }
+
+  .dashboard-scenario,
+  .dashboard-side .muted,
+  .dashboard-side .range-summary,
+  .dashboard-side .legend {
+    order: -2;
+  }
+
+  .dashboard-matrix {
+    order: -1;
+  }
+}

@@ -1,1 +1,58 @@
-# poker-range-chart
+# Poker Range Chart
+
+Consulta e estudo de ranges pré-flop para Texas Hold'em MTT 6-Max. React, TypeScript e Vite, sem backend.
+
+- Matriz 13x13 interativa, com frequências por cor.
+- Filtros de situação, posição, oponente e stack.
+- Editor com seleção múltipla, cópia entre posições, desfazer e refazer.
+- Biblioteca de conjuntos, com importação e exportação em JSON.
+- Estatísticas sobre as 1.326 combinações.
+- Instalável e disponível sem internet.
+
+Os ranges incluídos são exemplos gerados por fórmula. Não são GTO nem recomendação de jogo.
+
+## Executar
+
+Requer Node 22.
+
+```bash
+npm install
+npm run dev
+```
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run build` | Verifica os tipos e gera `dist/` |
+| `npm run preview` | Serve a versão de produção |
+| `npm test` | Testa a matriz, as combinações, os cenários, a edição, a biblioteca, as estatísticas e a validação dos ranges |
+| `npm run demo` | Regera os ranges de exemplo |
+| `npm run icons` | Regera os ícones a partir de `favicon.svg` (requer Playwright) |
+| `npm run lint` | Verifica o código |
+
+## Publicar na Vercel
+
+1. Em [vercel.com/new](https://vercel.com/new), importe este repositório.
+2. Mantenha as opções detectadas (`vercel.json` já define build e pasta de saída) e clique em **Deploy**. Não há variáveis de ambiente.
+
+Depois disso, cada push em `main` publica uma versão nova, e cada pull request ganha um endereço de teste. Quem já usa o app recebe o aviso de atualização.
+
+Os ranges salvos pertencem ao endereço onde foram criados. Ao trocar de domínio, exporte os conjuntos antes e importe no endereço novo.
+
+## Instalar e usar sem internet
+
+O app é instalável no Windows, no Android e no iPhone, e abre sem conexão depois do primeiro carregamento. A instalação exige `https` ou `localhost`. O service worker só existe no build: teste com `npm run build` e `npm run preview`, não com `npm run dev`.
+
+## Atalhos do Range Editor
+
+| Atalho | O que faz |
+| --- | --- |
+| Clique ou arraste | Marca ou desmarca mãos |
+| Shift + clique | Marca o bloco desde a última mão |
+| Setas e Espaço | Percorre e marca pelo teclado |
+| Ctrl + Z, Ctrl + Y | Desfaz e refaz |
+| Ctrl + A, Esc | Seleciona tudo e limpa a seleção |
+| Ctrl + S | Salva |
+
+Os ranges salvos ficam só neste navegador. Limpar os dados do site apaga tudo: exporte os conjuntos em JSON pela Biblioteca para ter uma cópia.
+
+Arquitetura, modelos e fases: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

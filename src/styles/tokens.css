@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #0c0e0d;
+  --surface: #131615;
+  --surface-hover: #1b1f1d;
+  --line: #262b28;
+  --text: #edf0ee;
+  --text-soft: #a3aca7;
+  --focus: #ffffff;
+  --notice: #d9b36c;
+
+  /* Os tons que aparecem juntos foram validados para daltonismo e visão normal. */
+  /* As cores vivas são exclusivas das ações: verde agressivo, azul passivo, grafite fold. */
+  --action-allin: #7a9a00;
+  --action-4bet: #00784f;
+  --action-3bet: #007f60;
+  --action-raise: #15784a;
+  --action-call: #2b62c4;
+  --action-limp: #2474ab;
+  --action-fold: #1c211f;
+
+  /* Baralho de quatro cores. */
+  --suit-s: #edf0ee;
+  --suit-h: #ff7a75;
+  --suit-d: #74abff;
+  --suit-c: #67c98f;
+
+  --font: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --radius: 6px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --topbar: 52px;
+  --nav: 212px;
+}

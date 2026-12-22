@@ -1,0 +1,133 @@
+.legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.source-tag {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.source-tag[data-kind='demo'] {
+  color: var(--notice);
+}
+
+.source-notice {
+  display: flex;
+  gap: 10px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.source-notice svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.source-notice strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.source-notice[data-kind='demo'] svg,
+.source-notice[data-kind='demo'] strong {
+  color: var(--notice);
+}
+
+.hand-details header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.hand-details h2 {
+  font-size: 46px;
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1;
+}
+
+.hand-details header p {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.hand-details h3 {
+  margin: 24px 0 10px;
+  font-size: 14px;
+}
+
+.action-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 18px 0 8px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.action-bar span {
+  flex-basis: 0;
+}
+
+.shares > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.shares dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shares dd {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hand-details > .muted {
+  margin-top: 16px;
+}
+
+.combos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+}
+
+.combos li {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 0;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-suit='s'] {
+  color: var(--suit-s);
+}
+
+[data-suit='h'] {
+  color: var(--suit-h);
+}
+
+[data-suit='d'] {
+  color: var(--suit-d);
+}
+
+[data-suit='c'] {
+  color: var(--suit-c);
+}

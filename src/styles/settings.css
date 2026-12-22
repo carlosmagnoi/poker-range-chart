@@ -1,0 +1,95 @@
+.settings {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 24px;
+}
+
+.settings h1 {
+  margin-bottom: 14px;
+  font-size: 28px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting h2 {
+  margin-bottom: 5px;
+  font-size: 17px;
+}
+
+.setting p {
+  max-width: 56ch;
+  color: var(--text-soft);
+}
+
+.setting p a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.setting button {
+  flex: none;
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.update-notice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: min(460px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid #46504a;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  font-size: 14px;
+}
+
+.update-notice p {
+  flex: 1 1 180px;
+}
+
+.update-notice span {
+  display: block;
+  color: var(--text-soft);
+}
+
+.update-notice button {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.update-notice .button:disabled {
+  background: var(--line);
+}
+
+@media (max-width: 860px) {
+  .settings {
+    padding: 20px 16px;
+  }
+
+  .update-notice {
+    right: 12px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 560px) {
+  .setting {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

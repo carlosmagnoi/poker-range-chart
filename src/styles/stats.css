@@ -1,0 +1,279 @@
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 22vw, 340px);
+  gap: 24px clamp(24px, 4vw, 56px);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.stats > header {
+  grid-column: 1 / -1;
+}
+
+.stats h1 {
+  margin-bottom: 4px;
+  font-size: 28px;
+}
+
+.stats h2 {
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+
+.stats > aside {
+  display: grid;
+  grid-row: 2;
+  grid-column: 2;
+  position: sticky;
+  top: 20px;
+  gap: 18px;
+  align-self: start;
+}
+
+.stats-main {
+  display: grid;
+  grid-row: 2;
+  grid-column: 1;
+  gap: 38px;
+  min-width: 0;
+}
+
+.stats section > .muted {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 44px;
+}
+
+.headline dt {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.headline dd {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.headline > div:first-child dd {
+  font-size: 60px;
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1;
+}
+
+.headline small,
+.stats-table small {
+  color: var(--text-soft);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.stacked-bar {
+  display: flex;
+  height: 22px;
+}
+
+.stacked-bar > div {
+  position: relative;
+  flex-basis: 0;
+  min-width: 3px;
+}
+
+.stacked-bar span {
+  display: block;
+  height: 100%;
+  margin-right: 2px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.stacked-bar span:not([style]),
+.stacked-bar span[style=''],
+.no-data-fill {
+  background: repeating-linear-gradient(135deg, #2a302d 0 3px, var(--bg) 3px 6px);
+}
+
+.stacked-bar > :first-child span {
+  border-radius: 4px 0 0 4px;
+}
+
+.stacked-bar > :last-child span {
+  margin-right: 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.stacked-bar > :only-child span {
+  border-radius: 4px;
+}
+
+.bar-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 3;
+  visibility: hidden;
+  padding: 7px 10px;
+  border: 1px solid #46504a;
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50%;
+}
+
+/* Nas pontas, a dica cresce para dentro da barra. */
+.stacked-bar > :first-child .bar-tooltip {
+  left: 0;
+  translate: none;
+}
+
+.stacked-bar > :last-child:not(:first-child) .bar-tooltip {
+  right: 0;
+  left: auto;
+  translate: none;
+}
+
+.bar-tooltip strong {
+  color: var(--text);
+}
+
+.stacked-bar > div:hover span {
+  filter: brightness(1.2);
+}
+
+.stacked-bar > div:hover .bar-tooltip {
+  visibility: visible;
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stacked-bar + .stats-table {
+  margin-top: 10px;
+}
+
+.stats-table :is(th, td) {
+  padding: 9px 0 9px 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.stats-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.stats-table thead th {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.stats-table .swatch {
+  display: inline-block;
+  margin-right: 10px;
+  vertical-align: -2px;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 6px 14px;
+}
+
+.comparison li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.comparison button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.comparison button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.comparison button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.comparison li > strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.range-summary {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.range-summary strong {
+  color: var(--text);
+  font-size: 18px;
+}
+
+@media (pointer: coarse) {
+  .comparison button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 860px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px 32px;
+  }
+
+  .stats > aside {
+    position: static;
+  }
+
+  .stats > aside,
+  .stats-main {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .headline {
+    gap: 14px 28px;
+  }
+
+  .headline > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .headline dd {
+    font-size: 24px;
+  }
+
+  .stats-table {
+    font-size: 14px;
+  }
+}
