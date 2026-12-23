@@ -140,6 +140,7 @@ pub fn push_fold_menu() -> Menu {
         all_in: true,
         most_in: 9,
         flat_calls: true,
+        postflop: None,
     }
 }
 
@@ -167,6 +168,7 @@ mod tests {
             all_in: true,
             most_in: 9,
             flat_calls: true,
+            postflop: None,
         };
         assert!(HeadsUp::new(&table(20), &menu).is_err_and(|error| error.contains("flop")));
         let (three, menu) = (

@@ -64,7 +64,7 @@ impl FromStr for Card {
 }
 
 /// Conjunto de cartas: 13 bits de ranks por naipe.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Debug)]
 pub struct CardSet(u64);
 
 impl CardSet {
@@ -103,6 +103,16 @@ impl CardSet {
     pub fn with_suits(self, order: [u8; 4]) -> Self {
         let lanes = (0..4u8).map(|suit| (self.ranks_of(suit) as u64) << (order[suit as usize] * 16));
         CardSet(lanes.fold(0, |set, lane| set | lane))
+    }
+
+    /// Número de cada carta do conjunto, de 0 a 51, em ordem crescente: naipe por naipe.
+    pub fn positions(self) -> impl Iterator<Item = usize> {
+        let mut left = self.0;
+        std::iter::from_fn(move || {
+            let bit = (left != 0).then(|| left.trailing_zeros() as usize)?;
+            left &= left - 1;
+            Some(bit / 16 * 13 + bit % 16)
+        })
     }
 
     /// Ranks presentes em um naipe, um bit por rank.

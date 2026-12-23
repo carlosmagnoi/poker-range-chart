@@ -1,14 +1,18 @@
-//! Pré-flop com 2 a 9 jogadores, incluindo potes laterais e as cartas de quem desistiu.
+//! Pôquer com 2 a 9 jogadores, incluindo potes laterais e as cartas de quem desistiu.
 //!
-//! **Hipótese:** quando a mão chega ao flop com fichas para apostar, ninguém aposta mais, e o pote é
-//! decidido no river. No push/fold isso nunca acontece e o jogo é resolvido como é.
+//! Com `Menu::postflop`, há apostas no flop, no turn e no river, com as mãos agrupadas por `buckets`.
+//! Sem ele, quem chega ao flop com fichas não aposta mais, e o pote é decidido no river. No push/fold isso
+//! nunca acontece, e o jogo é resolvido como é.
+
+use std::sync::Arc;
 
 use crate::betting::{Action, Betting, Menu, Stage};
+use crate::buckets::Buckets;
 use crate::cards::{Card, CardSet};
 use crate::evaluator::{Strength, evaluate};
 use crate::hands::{CLASSES, Combo};
 use crate::preflop::push_fold_menu;
-use crate::public::{DealtGame, MAX_PLAYERS, Payoffs, PublicTree};
+use crate::public::{DealtGame, MAX_PLAYERS, Payoffs, PublicTree, Spot};
 use crate::random::Random;
 use crate::table::{Table, layers, to_blinds};
 
@@ -32,6 +36,7 @@ pub struct Preflop {
     pub choices: Vec<Choice>,
     /// Finais em que ainda havia fichas para apostar no flop.
     pub flops: usize,
+    buckets: Option<Arc<Buckets>>,
 }
 
 /// Uma só ação possível não é decisão.
@@ -45,6 +50,9 @@ fn skip_forced(mut betting: Betting) -> Betting {
 pub struct Deal {
     hands: [u8; MAX_PLAYERS],
     strengths: [Strength; MAX_PLAYERS],
+    combos: [u16; MAX_PLAYERS],
+    /// Onde estão o flop, o turn e o river nas tabelas de grupos.
+    boards: [(u32, u8); 3],
 }
 
 impl Preflop {
@@ -58,15 +66,31 @@ impl Preflop {
     }
 
     pub fn new(table: &Table, menu: &Menu) -> Result<Self, String> {
+        Self::with_buckets(table, menu, None)
+    }
+
+    /// `buckets` é obrigatório quando o cardápio tem apostas depois do flop.
+    pub fn with_buckets(table: &Table, menu: &Menu, buckets: Option<Arc<Buckets>>) -> Result<Self, String> {
         table.check()?;
+        if menu.postflop.is_some() != buckets.is_some() {
+            return Err("apostas depois do flop e grupos de mãos precisam vir juntos".into());
+        }
+        let groups = buckets.iter().flat_map(|buckets| buckets.detail.counts());
+        let hands: Vec<usize> = [CLASSES].into_iter().chain(groups).collect();
         let start = skip_forced(Betting::new(table, menu));
-        let (tree, ends, choices) = PublicTree::build(table.players(), CLASSES, start, |betting| {
-            let Stage::Turn(player) = betting.stage() else {
-                return None;
-            };
-            let after = |action| skip_forced(betting.after(action));
-            Some((player, betting.actions().into_iter().map(after).collect()))
-        });
+        let (tree, ends, choices) = PublicTree::build(
+            table.players(),
+            &hands,
+            start,
+            |betting| betting.street,
+            |betting| {
+                let Stage::Turn(player) = betting.stage() else {
+                    return None;
+                };
+                let after = |action| skip_forced(betting.after(action));
+                Some((player, betting.actions().into_iter().map(after).collect()))
+            },
+        );
         let flops = ends
             .iter()
             .filter(|betting| betting.stage() == Stage::Flop)
@@ -95,6 +119,7 @@ impl Preflop {
             tree,
             choices: choices.collect(),
             flops,
+            buckets,
         })
     }
 }
@@ -115,21 +140,33 @@ impl DealtGame for Preflop {
                 return card;
             }
         };
-        let board: CardSet = (0..5).map(|_| draw()).collect();
+        let flop: CardSet = (0..3).map(|_| draw()).collect();
+        let turn = flop.with(draw());
+        let board = turn.with(draw());
+        let locate = |buckets: &Arc<Buckets>| [flop, turn, board].map(|cards| buckets.locate(cards));
         let mut deal = Deal {
             hands: [0; MAX_PLAYERS],
             strengths: [evaluate(board); MAX_PLAYERS],
+            combos: [0; MAX_PLAYERS],
+            boards: self.buckets.as_ref().map(locate).unwrap_or_default(),
         };
         for player in 0..self.tree.players {
             let combo = Combo::new(draw(), draw()).expect("cartas diferentes");
+            deal.combos[player] = combo.index() as u16;
             deal.hands[player] = combo.class().index() as u8;
             deal.strengths[player] = evaluate(board.union(combo.card_set()));
         }
         deal
     }
 
-    fn hand(&self, deal: &Deal, player: usize) -> usize {
-        deal.hands[player] as usize
+    fn hand(&self, deal: &Deal, spot: &Spot) -> usize {
+        match &self.buckets {
+            Some(buckets) if spot.street > 0 => {
+                let street = spot.street - 1;
+                buckets.of(street, deal.boards[street], deal.combos[spot.player] as usize)
+            }
+            _ => deal.hands[spot.player] as usize,
+        }
     }
 
     fn payoffs(&self, deal: &Deal, end: usize) -> Payoffs {
@@ -155,11 +192,12 @@ impl DealtGame for Preflop {
 mod tests {
     use super::*;
     use crate::best_response::{expected_values, gains};
-    use crate::betting::Limp;
+    use crate::betting::{Limp, Postflop};
+    use crate::buckets::Detail;
     use crate::cfr::{Cfr, Method};
-    use crate::deviation::measure;
+    use crate::deviation::{compare, measure};
     use crate::game::{Strategy, Tree};
-    use crate::mccfr::{Weighting, solve};
+    use crate::mccfr::{Weighting, exploit, solve};
     use crate::preflop::{HeadsUp, rounded};
     use crate::table::Ante;
 
@@ -264,6 +302,7 @@ mod tests {
             all_in: true,
             most_in: 3,
             flat_calls,
+            postflop: None,
         };
         let table = table(4, 20);
         let game = Preflop::new(&table, &menu(true)).unwrap();
@@ -288,5 +327,55 @@ mod tests {
             |rounds| measure(&game, &solve(&game, rounds, Weighting::Linear, 1), 1_500_000, 9).worst();
         let (early, late) = (worst(10_000), worst(600_000));
         assert!(late < early / 3.0, "{early} {late}");
+    }
+
+    /// Com apostas em todas as ruas: o pote fecha, o erro cai e um adversário treinado encontra menos.
+    #[test]
+    fn com_apostas_depois_do_flop_o_erro_cai() {
+        let postflop = Some(Postflop {
+            bets: vec![50],
+            most_in: 3,
+        });
+        let menu = Menu {
+            limp: Limp::SmallBlind,
+            raises: vec![2200],
+            all_in: true,
+            most_in: 3,
+            flat_calls: true,
+            postflop,
+        };
+        let table = table(2, 12);
+        assert!(Preflop::new(&table, &menu).is_err(), "faltam os grupos de mãos");
+        let buckets = Arc::new(Buckets::new(Detail {
+            strength: 6,
+            potential: 2,
+            river: 10,
+        }));
+        let game = Preflop::with_buckets(&table, &menu, Some(buckets)).unwrap();
+        assert_eq!(game.flops, 0);
+        let mut random = Random::new(8);
+        for _ in 0..50 {
+            let deal = game.deal(&mut random);
+            for end in 0..game.tree().ends {
+                assert!(game.payoffs(&deal, end).iter().sum::<f64>().abs() < 1e-9);
+            }
+            for spot in &game.tree().spots {
+                assert!(game.hand(&deal, spot) < spot.hands);
+            }
+        }
+        let found = |rounds| {
+            let strategy = solve(&game, rounds, Weighting::Linear, 1);
+            let preflop = measure(&game, &strategy, 1_000_000, 9).worst();
+            let trained = [0, 1].map(|player| {
+                let changed = exploit(&game, &strategy, player, 400_000, 5);
+                compare(&game, &strategy, &changed, player, 400_000, 6).0
+            });
+            (preflop, trained[0] + trained[1])
+        };
+        let (early, late) = (found(10_000), found(1_000_000));
+        assert!(
+            early.1 > 0.1 && late.1 < early.1 / 3.0 && late.0 < early.0 / 2.0,
+            "{early:?} {late:?}"
+        );
     }
 }

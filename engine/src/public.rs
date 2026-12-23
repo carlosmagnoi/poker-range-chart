@@ -1,4 +1,4 @@
-//! Jogos em que todas as cartas são dadas no começo e as ações são públicas, como o pré-flop.
+//! Jogos em que todas as cartas são dadas no começo e as ações são públicas, como o pôquer.
 //!
 //! A árvore guarda só as ações. As cartas entram por sorteio, o que torna viáveis mesas com
 //! muitos jogadores, onde a árvore completa de `game` não cabe na memória.
@@ -26,13 +26,15 @@ pub struct Spot {
     pub at: usize,
     /// Decisão anterior do mesmo jogador e a ação que ele escolheu.
     pub previous: Option<(usize, usize)>,
+    /// Mãos distintas que o jogador pode ter aqui.
+    pub hands: usize,
+    /// 0 enquanto a mão de cada um não muda. Nas ruas seguintes, `hand` pode devolver outro grupo.
+    pub street: usize,
 }
 
 /// Cada nó vem antes dos seus filhos.
 pub struct PublicTree {
     pub players: usize,
-    /// Mãos distintas por jogador.
-    pub hands: usize,
     pub nodes: Vec<PublicNode>,
     pub spots: Vec<Spot>,
     pub ends: usize,
@@ -40,11 +42,13 @@ pub struct PublicTree {
 
 impl PublicTree {
     /// `step` devolve o jogador da vez e a continuação de cada ação, ou `None` no fim.
+    /// `hands` traz as mãos distintas de cada rua.
     /// Devolve a árvore e a situação em cada final e em cada decisão, na ordem dela.
     pub fn build<S>(
         players: usize,
-        hands: usize,
+        hands: &[usize],
         start: S,
+        street: impl Fn(&S) -> usize,
         step: impl Fn(&S) -> Option<(usize, Vec<S>)>,
     ) -> (Self, Vec<S>, Vec<S>) {
         fn add<S>(
@@ -52,6 +56,7 @@ impl PublicTree {
             states: &mut [Vec<S>; 2],
             state: S,
             last: [Option<(usize, usize)>; MAX_PLAYERS],
+            hands: &impl Fn(&S) -> (usize, usize),
             step: &impl Fn(&S) -> Option<(usize, Vec<S>)>,
         ) -> usize {
             let id = tree.nodes.len();
@@ -61,11 +66,14 @@ impl PublicTree {
                 return id;
             };
             let spot = tree.spots.len();
+            let (street, count) = hands(&state);
             tree.spots.push(Spot {
                 player,
                 actions: next.len(),
                 at: tree.size(),
                 previous: last[player],
+                hands: count,
+                street,
             });
             states[1].push(state);
             tree.nodes.push(PublicNode::Choice { spot, next: vec![] });
@@ -75,7 +83,7 @@ impl PublicTree {
                 .map(|(action, state)| {
                     let mut last = last;
                     last[player] = Some((spot, action));
-                    add(tree, states, state, last, step)
+                    add(tree, states, state, last, hands, step)
                 })
                 .collect();
             tree.nodes[id] = PublicNode::Choice { spot, next };
@@ -84,13 +92,13 @@ impl PublicTree {
         assert!((2..=MAX_PLAYERS).contains(&players));
         let mut tree = PublicTree {
             players,
-            hands,
             nodes: vec![],
             spots: vec![],
             ends: 0,
         };
         let mut states = [vec![], vec![]];
-        add(&mut tree, &mut states, start, [None; MAX_PLAYERS], &step);
+        let hands = |state: &S| (street(state), hands[street(state)]);
+        add(&mut tree, &mut states, start, [None; MAX_PLAYERS], &hands, &step);
         let [ends, choices] = states;
         tree.ends = ends.len();
         (tree, ends, choices)
@@ -100,7 +108,7 @@ impl PublicTree {
     pub fn size(&self) -> usize {
         self.spots
             .last()
-            .map_or(0, |spot| spot.at + spot.actions * self.hands)
+            .map_or(0, |spot| spot.at + spot.actions * spot.hands)
     }
 }
 
@@ -108,8 +116,8 @@ pub trait DealtGame: Sync {
     type Deal;
     fn tree(&self) -> &PublicTree;
     fn deal(&self, random: &mut Random) -> Self::Deal;
-    /// Mão de um jogador, de 0 a `hands - 1`.
-    fn hand(&self, deal: &Self::Deal, player: usize) -> usize;
+    /// Mão de quem decide em `spot`, de 0 a `spot.hands - 1`.
+    fn hand(&self, deal: &Self::Deal, spot: &Spot) -> usize;
     fn payoffs(&self, deal: &Self::Deal, end: usize) -> Payoffs;
 }
 
@@ -146,7 +154,7 @@ impl<G: DealtGame> Game for Listed<'_, G> {
             PublicNode::End(end) => Step::End(self.game.payoffs(deal, *end)[..tree.players].to_vec()),
             PublicNode::Choice { spot, next } => {
                 let player = tree.spots[*spot].player;
-                let view = format!("{spot}:{}", self.game.hand(deal, player));
+                let view = format!("{spot}:{}", self.game.hand(deal, &tree.spots[*spot]));
                 Step::Choice {
                     player,
                     view,

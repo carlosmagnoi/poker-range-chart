@@ -2,37 +2,41 @@ import { describe, expect, it } from 'vitest'
 import { getOfficialSet } from '../services/gtoRepository'
 import { findRange, getBuiltInSets } from '../services/rangeRepository'
 import { requestSolution } from '../services/solutionService'
-import type { PositionId, RangeSource } from '../types/strategy'
+import type { PositionId, Range, RangeSource } from '../types/strategy'
 import { getDataStatus } from './dataStatus'
 import { COMBOS_PER_KIND, MATRIX } from './hands'
 import { importSet, serializeSet } from './library'
 import { parseOfficialFile } from './officialSet'
-import { getSpots } from './scenario'
+import { getSpots, scenarioKey } from './scenario'
 import { getGame } from './solutionQuery'
 
 const set = getBuiltInSets().find(({ id }) => id === 'mtt-9max-20bb-aproximado')!
 const official = getGame(getOfficialSet())!
 const open = (position: PositionId) => findRange(set, { situation: 'rfi', position, stack: 20 })!
-const played = (position: PositionId) =>
-  MATRIX.reduce((sum, { id, kind }) => sum + COMBOS_PER_KIND[kind] * (100 - (open(position).hands[id]?.fold ?? 0)), 0) / 1326
+const played = ({ hands }: Range) =>
+  MATRIX.reduce((sum, { id, kind }) => sum + COMBOS_PER_KIND[kind] * (100 - (hands[id]?.fold ?? 0)), 0) / 1326
 
 describe('MTT 9-Max a 20 BB, aproximado', () => {
-  it('cobre as 169 mãos das oito posições que abrem, com raise de 2,2 BB', () => {
+  it('cobre as 169 mãos em cada cenário publicado, e todas as posições que abrem', () => {
     const spots = getSpots({ situation: 'rfi', stack: 20 }, set)
     expect(spots).toHaveLength(8)
-    expect(set.ranges).toHaveLength(8)
-    for (const spot of spots) {
-      const range = findRange(set, spot)!
+    for (const spot of spots) expect(findRange(set, spot)?.sizes).toEqual({ raise: 2.2 })
+    for (const range of set.ranges) {
       expect(Object.keys(range.hands)).toHaveLength(169)
-      expect(range.sizes).toEqual({ raise: 2.2 })
-      expect(range.hands.AA?.fold ?? 0).toBe(0)
+      expect(range.hands.AA?.fold ?? 0, scenarioKey(range.scenario)).toBe(0)
     }
   })
 
   it('segue a lógica do jogo: quanto mais perto do botão, mais mãos', () => {
-    const order = (['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN'] as const).map(played)
+    const order = (['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN'] as const).map((id) => played(open(id)))
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(order[0]).toBeLessThan(20)
+  })
+
+  it('contra um raise há fold: ninguém realiza toda a equity de uma mão ruim', () => {
+    const answers = set.ranges.filter(({ scenario }) => scenario.situation !== 'rfi')
+    expect(answers.length).toBeGreaterThan(0)
+    for (const range of answers) expect(range.hands['72o']).toEqual({ fold: 100 })
   })
 
   it('nunca passa de aproximado, mesmo com a ficha completa', () => {

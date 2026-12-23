@@ -1,4 +1,4 @@
-//! Apostas pré-flop: quem age, o que pode fazer e como a rodada termina.
+//! Apostas: quem age, o que pode fazer e como a rodada termina.
 //!
 //! Simplificação: os tamanhos de raise são os do cardápio, sem conferir o reraise mínimo das regras.
 
@@ -16,6 +16,17 @@ pub struct Menu {
     pub most_in: usize,
     /// Sem call fora do all-in, ninguém vê o flop com fichas para apostar.
     pub flat_calls: bool,
+    /// Apostas depois do flop. Sem elas, a mão para no flop.
+    pub postflop: Option<Postflop>,
+}
+
+/// Em cada rua: check, uma das apostas ou all-in. Contra uma aposta: fold, call ou all-in.
+#[derive(Clone, Debug)]
+pub struct Postflop {
+    /// Em % do pote.
+    pub bets: Vec<Chips>,
+    /// Potes com mais jogadores que isto param no flop.
+    pub most_in: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -56,6 +67,8 @@ pub struct Betting<'a> {
     acted: Vec<bool>,
     raises: usize,
     next: usize,
+    /// 0 no pré-flop, 3 no river.
+    pub street: usize,
     pub history: Vec<(usize, Action)>,
 }
 
@@ -70,6 +83,7 @@ impl<'a> Betting<'a> {
             acted: vec![false; players],
             raises: 0,
             next: 0,
+            street: 0,
             history: Vec::new(),
         }
     }
@@ -110,7 +124,7 @@ impl<'a> Betting<'a> {
             .find(|&seat| pending(seat))
         {
             Some(seat) => Stage::Turn(seat),
-            None if live > 1 => Stage::Flop,
+            None if live > 1 && self.street < 3 => Stage::Flop,
             None => Stage::Showdown,
         }
     }
@@ -121,6 +135,9 @@ impl<'a> Betting<'a> {
         };
         let (highest, most) = (self.highest(), self.table.most(seat));
         let mut actions = Vec::new();
+        if self.street > 0 {
+            return self.postflop_actions(seat);
+        }
         let entered = (0..self.bets.len())
             .filter(|&i| self.acted[i] && !self.folded[i])
             .count();
@@ -181,7 +198,46 @@ impl<'a> Betting<'a> {
         next.raises += matches!(action, Action::Raise(_) | Action::AllIn) as usize;
         next.next = (seat + 1) % self.bets.len();
         next.history.push((seat, action));
+        next.deal_streets();
         next
+    }
+
+    /// Passa para a próxima rua quando a atual terminou e ainda há apostas possíveis.
+    fn deal_streets(&mut self) {
+        let Some(postflop) = &self.menu.postflop else {
+            return;
+        };
+        let players = self.bets.len();
+        if self.stage() == Stage::Flop && self.folded.iter().filter(|&&out| !out).count() <= postflop.most_in
+        {
+            self.street += 1;
+            self.acted.fill(false);
+            self.raises = 0;
+            // O SB fala primeiro. Com dois jogadores ele é o botão, e quem fala é o BB.
+            self.next = if players == 2 { 1 } else { players - 2 };
+        }
+    }
+
+    fn postflop_actions(&self, seat: usize) -> Vec<Action> {
+        let (highest, most) = (self.highest(), self.table.most(seat));
+        let answerable = (0..self.bets.len()).any(|other| other != seat && self.is_live(other));
+        if self.bets[seat] < highest {
+            let mut actions = vec![Action::Fold, Action::Call];
+            if most > highest && answerable {
+                actions.push(Action::AllIn);
+            }
+            return actions;
+        }
+        let mut actions = vec![Action::Check];
+        let pot = self.bets.iter().sum::<Chips>() + self.antes();
+        let sizes = self.menu.postflop.iter().flat_map(|postflop| &postflop.bets);
+        // Uma aposta de mais de dois terços do que resta já é, na prática, o all-in.
+        let sizes = sizes
+            .map(|percent| pot * percent / 100)
+            .filter(|size| size * 3 <= (most - highest) * 2);
+        actions.extend(sizes.map(|size| Action::Raise(highest + size)));
+        actions.push(Action::AllIn);
+        actions
     }
 }
 
@@ -219,6 +275,7 @@ mod tests {
             all_in: true,
             most_in: 9,
             flat_calls: true,
+            postflop: None,
         };
         for players in 2..=9 {
             // Cada assento entra ou não, e o BB não decide se todos desistem: 2ⁿ − 1 finais.
@@ -238,6 +295,7 @@ mod tests {
             all_in: true,
             most_in: 9,
             flat_calls: true,
+            postflop: None,
         };
         // Contra o raise: fold; call, que chega ao flop; ou all-in, seguido de fold ou call.
         let raise = [2, 1, 1];
@@ -255,6 +313,7 @@ mod tests {
             all_in: true,
             most_in: 9,
             flat_calls: true,
+            postflop: None,
         };
         let table = table(3, 10_000);
         let start = Betting::new(&table, &menu);
@@ -278,6 +337,7 @@ mod tests {
             all_in: true,
             most_in: 9,
             flat_calls: true,
+            postflop: None,
         };
         let table = Table {
             stacks: vec![10_000, 3_000, 10_000],
@@ -302,6 +362,7 @@ mod tests {
             all_in: true,
             most_in: 2,
             flat_calls: true,
+            postflop: None,
         };
         let start = Betting::new(&table, &menu);
         assert_eq!(
@@ -333,5 +394,61 @@ mod tests {
                 .actions()
                 .contains(&Action::Call)
         );
+    }
+
+    #[test]
+    fn as_ruas_seguem_a_ordem_e_acabam_no_river() {
+        let postflop = Some(Postflop {
+            bets: vec![50],
+            most_in: 2,
+        });
+        let menu = Menu {
+            limp: Limp::SmallBlind,
+            raises: vec![2200],
+            all_in: true,
+            most_in: 3,
+            flat_calls: true,
+            postflop,
+        };
+        let table = table(3, 20_000);
+        let start = Betting::new(&table, &menu);
+        // BTN abre, SB desiste e BB paga: pote de 2,2 + 2,2 + 0,5 + 1 de ante.
+        let flop = start
+            .after(Action::Raise(2200))
+            .after(Action::Fold)
+            .after(Action::Call);
+        assert_eq!((flop.stage(), flop.street), (Stage::Turn(2), 1));
+        let half = Action::Raise(2200 + 2950);
+        assert_eq!(flop.actions(), [Action::Check, half, Action::AllIn]);
+        let bet = flop.after(Action::Check).after(half);
+        assert_eq!(bet.actions(), [Action::Fold, Action::Call, Action::AllIn]);
+        assert_eq!(bet.after(Action::Fold).stage(), Stage::Won(0));
+        let turn = bet.after(Action::Call);
+        assert_eq!((turn.stage(), turn.street), (Stage::Turn(2), 2));
+        // Restam 13,85 BB ao BB e o pote tem 11,8: metade ainda cabe.
+        assert_eq!(
+            turn.actions(),
+            [Action::Check, Action::Raise(5150 + 5900), Action::AllIn]
+        );
+        let shoved = turn.after(Action::AllIn);
+        assert_eq!(shoved.actions(), [Action::Fold, Action::Call]);
+        assert_eq!(shoved.after(Action::Call).stage(), Stage::Showdown);
+        let checked = (0..4).fold(turn, |betting, _| betting.after(Action::Check));
+        assert_eq!((checked.stage(), checked.street), (Stage::Showdown, 3));
+        // Três no pote, acima do limite: para no flop, como antes.
+        let three = start
+            .after(Action::Raise(2200))
+            .after(Action::Call)
+            .after(Action::Call);
+        assert_eq!((three.stage(), three.street), (Stage::Flop, 0));
+        // Só dois jogadores: o SB é o botão, e o BB fala primeiro depois do flop.
+        let pair = Table {
+            stacks: vec![20_000; 2],
+            ..table.clone()
+        };
+        let limped = Betting::new(&pair, &menu)
+            .after(Action::Call)
+            .after(Action::Check);
+        assert_eq!((limped.stage(), limped.street), (Stage::Turn(1), 1));
     }
 }

@@ -1,16 +1,26 @@
 // Converte a saída de engine/src/bin/solve-9max.rs no conjunto embutido "MTT 9-Max 20 BB (aproximado)".
-// Publica só RFI: contra um raise, a hipótese sobre o flop distorce demais as defesas. Ver docs/MULTIAGENTE.md.
-// Uso: node scripts/generate-9max.mjs <solucao.json> <outra-semente.json> <sem-flop.json> <AAAA-MM-DD>
+// Uso: node scripts/generate-9max.mjs <solucao.json> <outra-semente.json> <AAAA-MM-DD> <variante.json...>
+//
+// As variantes mudam o modelo do pós-flop: tamanhos de aposta ou grupos de mãos. Um cenário só é publicado
+// se quase não depende da semente nem do modelo. Os outros ficam indisponíveis. Ver docs/MULTIAGENTE.md.
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const [, , file, checkFile, noFlopFile, date] = process.argv
-if (!date) throw new Error('Informe a solução, a de outra semente, a do jogo sem flop e a data do cálculo.')
+const [, , file, seedFile, date, ...variantFiles] = process.argv
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || variantFiles.length === 0) {
+  throw new Error('Informe a solução, a de outra semente, a data do cálculo e ao menos uma variante.')
+}
 
-/** Limites para publicar, mesmo como aproximação. */
-const MAX_GAIN = 0.005
-const MAX_DIFFERENCE = 2
+/** Ganho máximo de uma posição ao mudar sozinha, em BB por mão. */
+const MAX_GAIN = 0.02
+/** Diferença média por mão entre as sementes, em pontos percentuais. */
+const MAX_NOISE = 4
+/** Quanto o total de mãos jogadas pode mudar com o modelo, em pontos percentuais. */
+const MAX_SHIFT = 4
+/** Se a situação quase nunca acontece, o motor quase não a treinou. Em % das mãos de quem agiu antes. */
+const MIN_REACHED = 3
 
+const SEATS = ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']
 const RANKS = 'AKQJT98765432'
 /** Mesma ordem da matriz: linha por linha. */
 const HANDS = [...RANKS].flatMap((_, row) =>
@@ -19,73 +29,127 @@ const HANDS = [...RANKS].flatMap((_, row) =>
     combos: row === col ? 6 : col > row ? 4 : 12,
   })),
 )
-const ACTIONS = { raise2200: 'raise', allin: 'allin', call: 'limp', fold: 'fold' }
+const average = (values) => values.reduce((sum, value, i) => sum + HANDS[i].combos * value, 0) / 1326
 
-const text = readFileSync(file, 'utf8')
-const solution = JSON.parse(text)
-const check = JSON.parse(readFileSync(checkFile, 'utf8'))
-const noFlop = JSON.parse(readFileSync(noFlopFile, 'utf8'))
-if (noFlop.flops !== 0 || noFlop.stack !== solution.stack) throw new Error('O terceiro arquivo não é o jogo sem flop deste stack.')
-if (solution.seed === check.seed) throw new Error('As duas soluções usaram a mesma semente.')
-for (const key of ['stack', 'mostIn', 'decisions']) {
-  if (solution[key] !== check[key]) throw new Error(`As soluções diferem em ${key}.`)
+const read = (name) => {
+  const text = readFileSync(name, 'utf8')
+  const solution = JSON.parse(text)
+  const spots = new Map(solution.spots.map((spot) => [`${spot.seat}|${spot.before.join('|')}`, spot]))
+  return { ...solution, text, spots }
 }
-const gain = Math.max(...solution.high)
+const main = read(file)
+const seed = read(seedFile)
+const variants = variantFiles.map(read)
+const { options } = main
+
+const changed = (other) => Object.keys(options).filter((name) => options[name] !== other.options[name])
+const EFFORT = ['sorteios', 'treino', 'rodadas', 'semente']
+if (options.semente === seed.options.semente) throw new Error('As duas soluções usaram a mesma semente.')
+if (changed(seed).some((name) => !EFFORT.includes(name))) throw new Error('A segunda solução é de outro jogo.')
+for (const variant of variants) {
+  const differs = changed(variant).filter((name) => !EFFORT.includes(name))
+  if (differs.length === 0 || differs.some((name) => !['aposta', 'aposta2', 'grupos'].includes(name))) {
+    throw new Error(`Variante inesperada: ${differs.join(', ') || 'igual à principal'}.`)
+  }
+}
+const gain = Math.max(...main.high)
 if (!(gain <= MAX_GAIN)) throw new Error(`Alguém ganharia até ${gain} BB por mão, acima de ${MAX_GAIN}.`)
+if (main.trained.length !== 9) throw new Error('Falta o adversário treinado.')
+const trained = Math.max(...main.trained)
+if (!(trained <= MAX_GAIN)) throw new Error(`O adversário treinado ganhou ${trained} BB por mão.`)
 
-const opens = ({ spots }) => spots.filter(({ before }) => before.length === 0)
+/** Situação do app para uma decisão do motor, e o tamanho das ações dela. */
+function toScenario({ seat, before }) {
+  const { stack } = options
+  if (before.length === 0) return { situation: 'rfi', position: seat, stack }
+  const [[opener, first], reply] = before.map((text) => text.split(' '))
+  if (reply) {
+    if (first !== 'raise2200' || opener !== seat || reply[1] !== 'allin') return undefined
+    const situation = seat === 'SB' ? 'sb-vs-bb' : 'facing-3bet'
+    return { situation, position: seat, stack, versus: reply[0] }
+  }
+  // O app não tem uma situação para o BB contra o limp do SB.
+  if (first === 'call') return undefined
+  if (first === 'allin') return { situation: 'facing-allin', position: seat, stack, versus: opener }
+  const blind = seat === 'SB' || seat === 'BB'
+  const situation = opener === 'SB' ? 'sb-vs-bb' : blind ? 'blind-defense' : 'facing-raise'
+  return { situation, position: seat, stack, versus: opener }
+}
+
 const played = ({ actions, hands }) => hands.map((mix) => 100 - mix[actions.indexOf('fold')])
-/** Quanto o BTN abre, em % das combinações. */
-const share = (result) =>
-  Math.round(played(opens(result).find(({ seat }) => seat === 'BTN')).reduce((sum, value, i) => sum + HANDS[i].combos * value, 0) / 1326)
-/** Diferença média da chance de jogar, com o peso das combinações. */
-const differences = opens(solution).map((spot) => {
-  const other = played(opens(check).find(({ seat }) => seat === spot.seat))
-  return played(spot).reduce((sum, value, i) => sum + HANDS[i].combos * Math.abs(value - other[i]), 0) / 1326
-})
-const difference = Math.max(...differences)
-if (!(difference <= MAX_DIFFERENCE)) throw new Error(`As sementes diferem em ${difference} pontos.`)
+/** Frequência da ação que leva a esta decisão, na estratégia de quem a tomou por último. */
+function reached({ before }) {
+  if (before.length === 0) return 100
+  const [seat, action] = before.at(-1).split(' ')
+  const spot = main.spots.get(`${seat}|${before.slice(0, -1).join('|')}`)
+  return average(spot.hands.map((mix) => mix[spot.actions.indexOf(action)]))
+}
 
-const ranges = opens(solution).map(({ seat, actions, hands }) => ({
-  scenario: { situation: 'rfi', position: seat, stack: solution.stack },
-  hands: Object.fromEntries(
-    hands.map((mix, i) => [
-      HANDS[i].id,
-      Object.fromEntries(mix.map((frequency, a) => [ACTIONS[actions[a]], frequency]).filter(([, value]) => value > 0)),
-    ]),
-  ),
-  sizes: { raise: 2.2 },
-}))
-if (ranges.length !== 8) throw new Error('Faltam posições.')
+const ACTIONS = { raise2200: 'raise', allin: 'allin', call: 'call', fold: 'fold' }
+const ranges = []
+const left = []
+let noise = 0
+let shift = 0
+for (const [key, spot] of main.spots) {
+  const scenario = toScenario(spot)
+  if (!scenario) continue
+  const mine = played(spot)
+  const other = played(seed.spots.get(key))
+  const spotNoise = average(mine.map((value, i) => Math.abs(value - other[i])))
+  const spotShift = Math.max(...variants.map(({ spots }) => Math.abs(average(mine) - average(played(spots.get(key))))))
+  if (reached(spot) < MIN_REACHED || spotNoise > MAX_NOISE || spotShift > MAX_SHIFT) {
+    left.push(`${key}: ocorre ${reached(spot).toFixed(1)}%, semente ${spotNoise.toFixed(1)}, modelo ${spotShift.toFixed(1)}`)
+    continue
+  }
+  noise = Math.max(noise, spotNoise)
+  shift = Math.max(shift, spotShift)
+  const rfi = scenario.situation === 'rfi'
+  const name = (action) => (rfi && action === 'call' ? 'limp' : ACTIONS[action])
+  ranges.push({
+    scenario,
+    hands: Object.fromEntries(
+      spot.hands.map((mix, i) => [
+        HANDS[i].id,
+        Object.fromEntries(mix.map((frequency, a) => [name(spot.actions[a]), frequency]).filter(([, value]) => value > 0)),
+      ]),
+    ),
+    ...(rfi && { sizes: { raise: 2.2 } }),
+  })
+}
+const opens = ranges.filter(({ scenario }) => scenario.situation === 'rfi')
+if (opens.length !== 8) throw new Error(`Só ${opens.length} de 8 aberturas passaram.\n${left.join('\n')}`)
+ranges.sort((a, b) => SEATS.indexOf(a.scenario.position) - SEATS.indexOf(b.scenario.position))
+ranges.sort((a, b) => (b.scenario.situation === 'rfi') - (a.scenario.situation === 'rfi'))
 
 const shown = (value, digits) => value.toLocaleString('pt-BR', { maximumFractionDigits: digits })
 const up = (value, digits) => shown(Math.ceil(value * 10 ** digits) / 10 ** digits, digits)
+const attack = `Um adversário treinado por ${options.treino} milhões de mãos para mudar todas as ruas ${trained > 0 ? `ganhou até ${up(trained, 3)} BB` : 'não conseguiu ganhar'}`
 const meta = {
   schemaVersion: 2,
   id: 'mtt-9max-20bb-aproximado',
-  name: `MTT 9-Max ${solution.stack} BB (aproximado)`,
+  name: `MTT 9-Max ${options.stack} BB (aproximado)`,
   format: 'mtt-9max',
   source: {
     kind: 'solver',
     label: 'Calculado pelo motor do app',
-    note: `Supõe que ninguém aposta depois do flop, e isso muda muito os ranges: o BTN joga ${share(solution)}% das mãos aqui e ${share(noFlop)}% em um jogo sem flop. Estudo preliminar, não referência de jogo.`,
+    note: `Aproximação: depois do flop há poucos tamanhos de aposta e as mãos são agrupadas por força. Outros tamanhos e grupos mudam o total de mãos jogadas em até ${up(shift, 1)} ponto percentual. Não foi comparado a um solver externo.`,
     solution: {
       source: 'Cálculo próprio do projeto',
-      solver: 'engine 0.1.0',
-      method: `CFR por amostragem, ${shown(solution.rounds, 0)} rodadas, sobre 169 classes de mão, com as cartas de quem desistiu. Frequências publicadas com 0,1% de resolução, e o erro é medido sobre elas. Repetido com outra semente: as aberturas diferem em até ${up(difference, 1)} ponto, em média.`,
-      simplified: `Quando a mão chega ao flop, ninguém aposta mais e o pote é decidido no river. No máximo ${solution.mostIn} jogadores entram no pote. Contra um raise só existe fold, call ou all-in. Só o SB pode dar limp.`,
+      solver: 'engine 0.2.0',
+      method: `CFR por amostragem, ${shown(options.rodadas, 0)} milhões de rodadas. No pré-flop, 169 classes de mão, com as cartas de quem desistiu. Frequências publicadas com 0,1% de resolução. Repetido com outra semente: as frequências de jogar diferem em até ${up(noise, 1)} pontos, em média por cenário.`,
+      simplified: `Depois do flop, as mãos são agrupadas em ${options.grupos * 3} grupos de força e potencial (${options.grupos * 2} no river), e só há check, aposta de ${options.aposta}% do pote, all-in, call e fold. No máximo ${options.entram} jogadores entram no pote. Contra um raise só existe fold, call ou all-in. Só o SB pode dar limp.`,
       game: 'mtt',
       players: 9,
-      stacks: [solution.stack],
+      stacks: [options.stack],
       ante: { type: 'big-blind', amount: 1 },
       open: 2.2,
-      raiseSizes: 'Open 2,2 BB ou all-in. Reraise só all-in',
+      raiseSizes: `Open 2,2 BB ou all-in. Reraise só all-in. Depois do flop, ${options.aposta}% do pote ou all-in`,
       model: 'chip-ev',
-      accuracy: `Mudando sozinho, ninguém ganharia mais que cerca de ${up(gain, 3)} BB por mão neste jogo simplificado`,
+      accuracy: `Mudando sozinho o pré-flop, ninguém ganharia mais que ${up(gain, 3)} BB por mão. ${attack}. Medido no jogo simplificado`,
       exact: true,
       solvedAt: date,
       license: 'Dados próprios do projeto',
-      original: { file: 'solucao-9max-20bb.json', sha256: createHash('sha256').update(text).digest('hex') },
+      original: { file: `solucao-9max-${options.stack}bb.json`, sha256: createHash('sha256').update(main.text).digest('hex') },
       checked: true,
     },
   },
@@ -93,4 +157,5 @@ const meta = {
 const head = JSON.stringify(meta, null, 2).replace(/\n}$/, '')
 const lines = ranges.map((range) => `    ${JSON.stringify(range)}`).join(',\n')
 writeFileSync(new URL('../src/data/solver/9max-20bb.json', import.meta.url), `${head},\n  "ranges": [\n${lines}\n  ]\n}\n`)
-console.log(`${ranges.length} ranges, ganho de até ${gain} BB por mão, sementes diferem em até ${difference.toFixed(2)} pontos`)
+console.log(`${ranges.length} ranges, ganho de até ${gain} BB (treinado ${trained}), semente ${noise.toFixed(2)}, modelo ${shift.toFixed(2)}`)
+console.log(`${left.length} de fora:\n${left.join('\n')}`)

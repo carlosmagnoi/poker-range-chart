@@ -155,6 +155,7 @@ fn trees(stack: i64) {
             all_in: true,
             most_in,
             flat_calls: true,
+            postflop: None,
         };
         let table = table(9, stack);
         let mut totals = [0; 4];

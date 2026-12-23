@@ -1,6 +1,6 @@
 //! Pôquer de Kuhn com dois ou mais jogadores, para conferir os métodos por amostragem.
 
-use crate::public::{DealtGame, Payoffs, PublicTree};
+use crate::public::{DealtGame, Payoffs, PublicTree, Spot};
 use crate::random::Random;
 
 /// Um baralho com uma carta a mais que o número de jogadores, ante 1 e uma só aposta de 1.
@@ -26,20 +26,26 @@ impl Kuhn {
             paid: vec![false; players],
             turn: 0,
         };
-        let (tree, ends, _) = PublicTree::build(players, players + 1, start, |state| {
-            let last = state.bettor.map_or(players, |bettor| bettor + players);
-            (state.turn < last).then(|| {
-                let player = state.turn % players;
-                let pass = State {
-                    turn: state.turn + 1,
-                    ..state.clone()
-                };
-                let mut bet = pass.clone();
-                bet.paid[player] = true;
-                bet.bettor.get_or_insert(player);
-                (player, vec![pass, bet])
-            })
-        });
+        let (tree, ends, _) = PublicTree::build(
+            players,
+            &[players + 1],
+            start,
+            |_| 0,
+            |state| {
+                let last = state.bettor.map_or(players, |bettor| bettor + players);
+                (state.turn < last).then(|| {
+                    let player = state.turn % players;
+                    let pass = State {
+                        turn: state.turn + 1,
+                        ..state.clone()
+                    };
+                    let mut bet = pass.clone();
+                    bet.paid[player] = true;
+                    bet.bettor.get_or_insert(player);
+                    (player, vec![pass, bet])
+                })
+            },
+        );
         Kuhn {
             tree,
             ends: ends.into_iter().map(|state| state.paid).collect(),
@@ -53,7 +59,7 @@ impl Kuhn {
             deals = deals
                 .into_iter()
                 .flat_map(|deal: Vec<usize>| {
-                    let free = (0..self.tree.hands)
+                    let free = (0..(self.tree.players + 1))
                         .filter(|card| !deal.contains(card))
                         .collect::<Vec<_>>();
                     free.into_iter()
@@ -74,7 +80,7 @@ impl DealtGame for Kuhn {
     }
 
     fn deal(&self, random: &mut Random) -> Vec<usize> {
-        let mut deck: Vec<usize> = (0..self.tree.hands).collect();
+        let mut deck: Vec<usize> = (0..(self.tree.players + 1)).collect();
         for i in 0..self.tree.players {
             let from = i + random.below((deck.len() - i) as u32) as usize;
             deck.swap(i, from);
@@ -83,8 +89,8 @@ impl DealtGame for Kuhn {
         deck
     }
 
-    fn hand(&self, deal: &Vec<usize>, player: usize) -> usize {
-        deal[player]
+    fn hand(&self, deal: &Vec<usize>, spot: &Spot) -> usize {
+        deal[spot.player]
     }
 
     fn payoffs(&self, deal: &Vec<usize>, end: usize) -> Payoffs {

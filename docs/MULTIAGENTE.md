@@ -1,6 +1,6 @@
 # Pesquisa: solver com 3 a 9 jogadores
 
-Fases 6 e 7 do motor: o método escolhido, o que foi medido e o resultado do 9-Max a 20 BB.
+Fases 6 e 7 do motor: o método, o que foi medido e o resultado do 9-Max a 20 BB.
 
 ## O que a teoria garante
 
@@ -64,51 +64,79 @@ A diferença entre sementes é a média, nas 169 mãos, da frequência de fold d
 
 ## 9-Max a 20 BB
 
-Conjunto **MTT 9-Max 20 BB (aproximado)**: RFI das oito posições que abrem o pote.
+Conjunto **MTT 9-Max 20 BB (aproximado)**: as oito aberturas e 31 respostas a um raise ou all-in.
 
 ### O jogo resolvido
 
 - Nove jogadores com 20 BB, ante de 1 BB do BB, open de 2,2 BB ou all-in. Só o SB pode dar limp.
 - Contra um raise: fold, call ou all-in. No máximo 3 jogadores no pote; quem ainda não entrou só pode desistir.
-- **No flop, ninguém aposta mais.** O pote vai para a melhor mão no river.
-- 764 decisões, das quais 150 levam ao flop. 150 milhões de rodadas, cerca de 20 minutos em um núcleo.
+- **Flop, turn e river com apostas:** check, 50% do pote ou all-in; contra uma aposta, fold, call ou all-in. Uma aposta que passe de dois terços do que resta vira all-in.
+- 38.396 decisões e 100 milhões de rodadas, cerca de 30 minutos em um núcleo.
 
-### Neste jogo, a solução é boa
+### Mãos agrupadas depois do flop
+
+Guardar cada mão em cada bordo não cabe na memória. `buckets` agrupa por duas medidas, contadas em todos os bordos possíveis:
+
+- **força:** a fração das mãos que ela vence no river, em média;
+- **potencial:** quanto essa fração varia com as cartas que faltam. Separa um draw de um par médio.
+
+São 20 grupos de força × 3 de potencial no flop e no turn, e 40 de força no river, todos com quase a mesma quantidade de mãos. O jogador esquece a mão exata depois do flop, mas o pote é decidido com as cartas reais. Nenhum valor foi escolhido para produzir um range esperado.
+
+### Por que o pós-flop importa
+
+| | UTG | HJ | CO | BTN | BB desiste contra UTG | BB desiste contra BTN |
+| --- | --- | --- | --- | --- | --- | --- |
+| Flop sem apostas (versão anterior) | 12,0% | 19,6% | 24,5% | 32,1% | 0% | 0% |
+| **Com apostas (publicada)** | 15,0% | 24,4% | 29,9% | 38,4% | 65% | 38% |
+| Ninguém vê o flop | 16,9% | 27,0% | 30,8% | 43,6% | 86% | 71% |
+
+Sem apostas, qualquer mão realiza toda a sua equity, o BB nunca desiste e o BTN prefere o all-in ao raise. Com apostas, o raise volta a ser a abertura principal.
+
+### O que foi medido
+
+Ganho possível de cada posição mudando **só o pré-flop**, em BB por mão, com 150 milhões de sorteios:
 
 | | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB | BB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ganho possível, menor estimativa | 0,0005 | 0,0007 | 0,0008 | 0,0008 | 0,0010 | 0,0011 | 0,0013 | 0,0017 | 0,0012 |
-| Maior estimativa | 0,0013 | 0,0014 | 0,0017 | 0,0017 | 0,0023 | 0,0027 | 0,0035 | 0,0043 | 0,0038 |
+| Menor estimativa | 0,0020 | 0,0014 | 0,0018 | 0,0022 | 0,0027 | 0,0024 | 0,0027 | 0,0030 | 0,0041 |
+| Maior estimativa | 0,0026 | 0,0026 | 0,0031 | 0,0038 | 0,0051 | 0,0057 | 0,0068 | 0,0092 | 0,0123 |
 
-Em BB por mão, com 200 milhões de sorteios. Com outra semente, as aberturas mudam menos de 1 ponto.
+**Em todas as ruas:** um adversário aprendeu durante 15 milhões de mãos contra a solução fixa, uma posição por vez, partindo da própria solução. Não conseguiu ganhar em nenhuma. É um teste fraco: ele também erra, e não achar um ganho não prova que não exista. No motor, o mesmo teste acha mais de 0,1 BB, somando os dois lados, contra uma solução pouco treinada de 2 jogadores.
 
-### Mas o jogo é diferente do real
+**Trocando o modelo**, o total de mãos abertas de UTG a BTN muda menos de 1 ponto:
 
-Cada hipótese foi trocada para medir quanto ela pesa. A diferença é a média, por posição, da chance de jogar a mão.
+| Aberturas | UTG | HJ | CO | BTN |
+| --- | --- | --- | --- | --- |
+| Publicada | 15,0% | 24,4% | 29,9% | 38,4% |
+| Outra semente | 15,4% | 24,1% | 29,5% | 37,6% |
+| Apostas de 33%, 100% e all-in | 14,8% | 24,4% | 29,7% | 37,7% |
+| Metade dos grupos de mãos | 15,2% | 24,4% | 29,7% | 38,4% |
 
-| Mudança | Diferença nas aberturas, de UTG a BTN |
-| --- | --- |
-| Até 4 jogadores no pote, em vez de 3 | 0,9 a 2,2 pontos |
-| Com 3-bet de 5 BB, além do all-in | 0,4 a 1,8 ponto |
-| Só outra semente, com as mesmas 30 milhões de rodadas | 0,4 a 1,8 ponto |
-| **Sem call no raise e sem limp: ninguém vê o flop** | **7 a 17 pontos** |
+### O que entra no app
 
-As três primeiras quase não importam. **O flop decide o resultado:**
+Limites fixados antes da solução final. Um cenário só é publicado se:
 
-| Mãos jogadas | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Publicado: flop sem apostas | 12,0% | 13,3% | 14,7% | 16,5% | 19,6% | 24,5% | 32,1% |
-| Jogo sem flop | 16,9% | 18,5% | 20,8% | 23,2% | 27,0% | 30,8% | 43,6% |
+- outra semente muda a chance de jogar cada mão em até 4 pontos, em média;
+- outro modelo muda o total de mãos jogadas em até 4 pontos;
+- a situação ocorre com ao menos 3% das mãos de quem agiu antes.
 
-Muda também a escolha: no publicado, o BTN vai all-in com 24,5% das mãos e faz raise com 7,7%. No jogo sem flop, 1,7% e 41,9%.
+| | Publicados | Fora |
+| --- | --- | --- |
+| RFI | 8 | 0 |
+| Fora dos blinds, contra um raise | 21 | 0 |
+| SB contra um raise | 7 | 0 |
+| BB contra um raise | 0 | 8: 4,1 a 7,5 pontos entre sementes |
+| Contra uma abertura de all-in | 3 | 33: quase sempre porque essa abertura é rara demais |
+| Quem abriu, contra o all-in | 0 | 36: 4,6 a 21 pontos entre sementes |
 
-A causa é visível na defesa. Sem apostas depois do flop, qualquer mão realiza toda a sua equity. Pagar 1,2 BB para disputar 5,9 BB exige 20%, e até as piores mãos têm isso. **O BB nunca desiste contra um open de 2,2**, nem contra o UTG. Roubar os blinds com raise rende menos, e o all-in ocupa o lugar.
+No BB, o total de mãos defendidas é estável, mas muitas têm EV quase igual entre pagar e desistir, e a frequência de cada uma ainda oscila. Mais rodadas devem resolver.
 
-Por isso:
+### Limites
 
-- o selo é sempre "Solução aproximada", e a ficha avisa que não é referência de jogo;
-- as respostas ao raise **não foram publicadas**: aparecem como indisponíveis;
-- 30, 50 e 100 BB continuam indisponíveis, porque o flop pesa ainda mais.
+- **Não é GTO** e o selo é sempre "Solução aproximada": mãos agrupadas, poucas apostas, no máximo 3 no pote.
+- O ganho medido vale dentro do jogo simplificado. No pôquer completo, seria maior.
+- Não foi comparado a um solver externo.
+- 30, 50 e 100 BB continuam indisponíveis: precisam de 3-bets menores e mais tamanhos de aposta.
 
 ### Árvores com raises, 9 jogadores
 
@@ -122,18 +150,6 @@ Por isso:
 
 Sem limite no pote, a última passaria de 14 milhões de decisões e de 80 GB.
 
-## O ponto em aberto: quanto vale chegar ao flop
-
-O push/fold acaba no all-in. Com open de 2,2 há call, e a mão segue com fichas para apostar. O valor dessa situação depende do jogo pós-flop, que o motor não resolve.
-
-| Opção | O que é | Problema |
-| --- | --- | --- |
-| A. Equity pura | O pote é dividido como se todos fossem até o river sem apostar | Ignora posição e apostas. Supervaloriza mãos fracas, mais ainda com stacks altos |
-| B. Fatores de realização | Equity ajustada por posição e tipo de mão | Os fatores seriam escolhidos por nós: heurística, vetada neste projeto |
-| C. Pós-flop simplificado calculado | Resolver o flop com poucas apostas e mãos agrupadas, e usar o valor obtido | Muito mais trabalho e cálculo. Ainda é aproximação, mas vem de um jogo definido |
-
-A fase 7 usou a opção A e mediu o seu efeito: ela não serve como referência. **Recomendado:** a opção C, começando por potes de 2 jogadores a 20 BB, antes de resolver stacks maiores.
-
 ## Repetir as medições
 
 ```bash
@@ -142,9 +158,11 @@ node ../scripts/export-3max.mjs | cargo run --release --bin research -- comparar
 cargo run --release --bin research -- escala 9 8000000 1500000
 cargo run --release --bin research -- arvore 20
 
-# 9-Max: solução, outra semente e jogo sem flop
-cargo run --release --bin solve-9max -- 20 150 200 1 3 > a.json
-cargo run --release --bin solve-9max -- 20 150 60 2 3 > b.json
-cargo run --release --bin solve-9max -- 20 40 60 1 3 0 > c.json
-node ../scripts/generate-9max.mjs a.json b.json c.json AAAA-MM-DD
+# 9-Max: solução, outra semente e duas variantes do modelo
+alias resolver='cargo run --release --bin solve-9max --'
+resolver rodadas=100 sorteios=150 treino=15 > a.json
+resolver rodadas=100 sorteios=30 treino=0 semente=2 > b.json
+resolver rodadas=60 sorteios=20 treino=0 aposta=33 aposta2=100 > c.json
+resolver rodadas=60 sorteios=20 treino=0 grupos=10 semente=3 > d.json
+node ../scripts/generate-9max.mjs a.json b.json AAAA-MM-DD c.json d.json
 ```

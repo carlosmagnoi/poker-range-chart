@@ -14,10 +14,10 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 4. Árvore de decisões e CFR | feita |
 | 5. CFR+ e validação | feita |
 | 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
-| 7. 9-Max pré-flop | 20 BB, aproximado, só RFI. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
+| 7. 9-Max pré-flop | 20 BB, aproximado, com pós-flop simplificado. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
 | 8 e 9. Exportação, otimização | não iniciadas |
 
-**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI de 9 jogadores a 20 BB, aproximado. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
+**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e parte das respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
 ## Módulos
 
@@ -31,7 +31,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `random` | Sorteio determinístico: a mesma semente repete o resultado |
 | `runouts` | Em quantos dos 2.118.760 bordos cada mão termina em cada jogo. Contagem exata |
 | `table` | Stacks, blinds, ante (nenhum, do BB ou por jogador) e divisão do pote em principal e laterais |
-| `betting` | Apostas pré-flop de 2 a 9 jogadores, com limp, raises, all-in, calls e jogadores no pote configuráveis |
+| `betting` | Apostas de 2 a 9 jogadores, do pré-flop ao river, com limp, raises, all-in, calls e jogadores no pote configuráveis |
 | `game` | Árvore de um jogo qualquer, com sorteios, decisões e conjuntos de informação |
 | `cfr` | CFR original e CFR+, com estratégia média |
 | `best_response` | Ganho de cada jogador ao mudar sozinho, NashConv e valor do jogo |
@@ -39,9 +39,10 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `preflop` | Pré-flop de 2 jogadores com as 169 classes |
 | `public` | Jogos de ações públicas, com as cartas por sorteio |
 | `mccfr` | CFR por amostragem, para 2 a 9 jogadores |
-| `deviation` | Ganho de cada jogador ao mudar sozinho, medido por sorteio |
+| `deviation` | Ganho de cada jogador ao mudar sozinho, medido por sorteio, e a comparação com um adversário treinado |
 | `kuhn` | Kuhn com qualquer número de jogadores, para conferir o CFR por amostragem |
-| `multiway` | Pré-flop de 2 a 9 jogadores. Se há flop, supõe que ninguém aposta mais |
+| `buckets` | Agrupa as mãos do flop ao river por força e potencial, contados em todos os bordos |
+| `multiway` | Mesa de 2 a 9 jogadores, com ou sem apostas depois do flop |
 | `wasm` | Funções que o app chama |
 
 A média por classe usa o peso de cada combinação. Uma classe toda bloqueada fica sem valor, e não com zero.

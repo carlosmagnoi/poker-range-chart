@@ -4,6 +4,7 @@
 
 pub mod best_response;
 pub mod betting;
+pub mod buckets;
 pub mod cards;
 pub mod cfr;
 pub mod deviation;

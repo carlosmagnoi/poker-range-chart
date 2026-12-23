@@ -3,6 +3,10 @@
 //! Para cada distribuição, um jogador experimenta todas as suas ações e os outros seguem a estratégia,
 //! por sorteio. Depois, de trás para a frente, a melhor ação de cada mão em cada ponto forma a melhor
 //! resposta, mesmo quando o jogador decide mais de uma vez.
+//!
+//! Depois do flop as mãos são agrupadas, e essa conta não vale mais. Ali `measure` mantém a estratégia de
+//! todos, e o ganho é o de mudar só o pré-flop. `compare` avalia uma mudança em todas as ruas, como a que
+//! `mccfr::exploit` encontra.
 
 use crate::public::{DealtGame, MAX_PLAYERS, Payoffs, PublicNode, PublicTree};
 use crate::random::Random;
@@ -80,8 +84,8 @@ impl<G: DealtGame> Sampler<'_, G> {
             }
             PublicNode::Choice { spot, next } => (&tree.spots[*spot], next),
         };
-        let at = spot.at + self.game.hand(deal, spot.player) * spot.actions;
-        if spot.player == player {
+        let at = spot.at + self.game.hand(deal, spot) * spot.actions;
+        if spot.player == player && spot.street == 0 {
             for (action, &child) in next.iter().enumerate() {
                 self.walk(child, deal, player, Some(at + action));
             }
@@ -98,10 +102,10 @@ fn play(tree: &PublicTree, sums: &Sums, mut choose: impl FnMut(usize, &[f64], &m
     let mut values = sums.ended.clone();
     let mut result = sums.before;
     // Os filhos vêm depois dos pais: de trás para a frente, tudo abaixo já está somado.
-    for spot in tree.spots.iter().rev() {
+    for spot in tree.spots.iter().rev().filter(|spot| spot.street == 0) {
         let mut weights = [0.0; 8];
         let weights = &mut weights[..spot.actions];
-        for hand in 0..tree.hands {
+        for hand in 0..spot.hands {
             let at = spot.at + hand * spot.actions;
             let options = &values[at..at + spot.actions];
             choose(at, options, weights);
@@ -190,4 +194,55 @@ pub fn measure<G: DealtGame>(game: &G, strategy: &[f64], deals: u64, seed: u64) 
         values: values[..tree.players].to_vec(),
         gains: (0..tree.players).map(gain).collect(),
     }
+}
+
+/// Resultado de um jogador contra os outros, com as ações dele ponderadas e as deles sorteadas.
+fn value<G: DealtGame>(
+    game: &G,
+    deal: &G::Deal,
+    (own, others): (&[f64], &[f64]),
+    node: usize,
+    player: usize,
+    random: &mut Random,
+) -> f64 {
+    let tree = game.tree();
+    let (spot, next) = match &tree.nodes[node] {
+        PublicNode::End(end) => return game.payoffs(deal, *end)[player],
+        PublicNode::Choice { spot, next } => (&tree.spots[*spot], next),
+    };
+    let at = spot.at + game.hand(deal, spot) * spot.actions;
+    if spot.player != player {
+        let action = random.pick(&others[at..at + spot.actions]);
+        return value(game, deal, (own, others), next[action], player, random);
+    }
+    let mix = &own[at..at + spot.actions];
+    let played = mix.iter().zip(next).filter(|(p, _)| **p > 0.0);
+    played
+        .map(|(p, &child)| p * value(game, deal, (own, others), child, player, random))
+        .sum()
+}
+
+/// Quanto o jogador ganha trocando `strategy` por `changed`, em média, e o erro padrão.
+/// As duas são medidas nas mesmas distribuições.
+pub fn compare<G: DealtGame>(
+    game: &G,
+    strategy: &[f64],
+    changed: &[f64],
+    player: usize,
+    deals: u64,
+    seed: u64,
+) -> (f64, f64) {
+    let mut random = Random::new(seed);
+    let (mut sum, mut squares) = (0.0, 0.0);
+    for _ in 0..deals {
+        let deal = game.deal(&mut random);
+        let start = random.next_u64();
+        let [new, old] = [changed, strategy]
+            .map(|own| value(game, &deal, (own, strategy), 0, player, &mut Random::new(start)));
+        sum += new - old;
+        squares += (new - old).powi(2);
+    }
+    let n = deals as f64;
+    let mean = sum / n;
+    (mean, ((squares / n - mean * mean) / n).sqrt())
 }
