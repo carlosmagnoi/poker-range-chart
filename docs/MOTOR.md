@@ -13,9 +13,10 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 3. Equity | feita |
 | 4. Árvore de decisões e CFR | feita |
 | 5. CFR+ e validação | feita |
-| 6 a 9. Multiagente, 9-Max, exportação, otimização | não iniciadas |
+| 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
+| 7 a 9. 9-Max, exportação, otimização | não iniciadas |
 
-**Hoje o motor resolve só push/fold de 2 jogadores**, no conjunto MTT Heads-Up Push/Fold. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente.
+**Hoje o motor publica só push/fold de 2 jogadores**, no conjunto MTT Heads-Up Push/Fold. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
 ## Módulos
 
@@ -35,6 +36,11 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `best_response` | Ganho de cada jogador ao mudar sozinho, NashConv e valor do jogo |
 | `toy_games` | Kuhn e Leduc, para conferir o CFR |
 | `preflop` | Pré-flop de 2 jogadores com as 169 classes |
+| `public` | Jogos de ações públicas, com as cartas por sorteio |
+| `mccfr` | CFR por amostragem, para 2 a 9 jogadores |
+| `deviation` | Ganho de cada jogador ao mudar sozinho, medido por sorteio |
+| `kuhn` | Kuhn com qualquer número de jogadores, para conferir o CFR por amostragem |
+| `multiway` | All-in ou fold de 2 a 9 jogadores |
 | `wasm` | Funções que o app chama |
 
 A média por classe usa o peso de cada combinação. Uma classe toda bloqueada fica sem valor, e não com zero.
