@@ -45,6 +45,7 @@ Regras garantidas por `parseRangeSet`, por onde passa todo JSON:
 - A origem (`demo`, `manual`, `imported`, `solver`) é obrigatória e aparece na interface.
 - Mão ausente significa "sem dados", nunca fold.
 - Uma origem `solver` exige a ficha da solução, as 169 mãos e a mesma mesa e stack do cenário.
+- Quando o jogador já agiu na mão (Facing 3-Bet, e SB contra o 3-bet do BB), `unreached` pode listar as mãos que ele não leva até ali. Elas contam nas 169 e aparecem sem estratégia, com a explicação.
 
 A versão 1 continua sendo lida: `MP` vira `UTG+2`, e uma origem `solver` sem ficha vira `imported`.
 

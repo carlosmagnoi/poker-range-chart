@@ -1,6 +1,6 @@
 # Pesquisa: solver com 3 a 9 jogadores
 
-Fases 6 e 7 do motor: o método, o que foi medido e o resultado do 9-Max a 20 BB.
+Fases 6 a 9 do motor: o método, o que foi medido e o resultado do 9-Max a 20 BB.
 
 ## O que a teoria garante
 
@@ -64,7 +64,7 @@ A diferença entre sementes é a média, nas 169 mãos, da frequência de fold d
 
 ## 9-Max a 20 BB
 
-Conjunto **MTT 9-Max 20 BB (aproximado)**: as oito aberturas e 40 respostas a um raise ou all-in.
+Conjunto **MTT 9-Max 20 BB (aproximado)**: as oito aberturas e 74 respostas a um raise ou all-in.
 
 ### O jogo resolvido
 
@@ -114,7 +114,7 @@ Ganho possível de cada posição mudando **só o pré-flop**, em BB por mão, c
 
 ### O que entra no app
 
-Limites fixados na Fase 7 e mantidos na Fase 8. Um cenário só é publicado se:
+Limites fixados na Fase 7 e mantidos desde então. Um cenário só é publicado se:
 
 - outra semente muda a chance de jogar cada mão em até 4 pontos, em média;
 - outro modelo muda o total de mãos jogadas em até 4 pontos;
@@ -127,7 +127,7 @@ Limites fixados na Fase 7 e mantidos na Fase 8. Um cenário só é publicado se:
 | SB contra um raise | 7 | 0 |
 | BB contra um raise | 8 | 0 |
 | Contra uma abertura de all-in | 3 | 33: quase sempre porque essa abertura é rara demais |
-| Quem abriu, contra o all-in | 1: SB contra BB | 35: 8,5 a 22 pontos entre sementes |
+| Quem abriu, contra o all-in | 35 | 1: SB contra BB, 5,5 pontos entre modelos |
 
 **A defesa do BB** ficou de fora na Fase 7. Com seis vezes mais rodadas, passou nos mesmos limites:
 
@@ -137,9 +137,16 @@ Limites fixados na Fase 7 e mantidos na Fase 8. Um cenário só é publicado se:
 | Quatro vezes 150 milhões | 2,6 | 1,8 | 2,6 | 3,1 | 2,6 | 2,6 | 1,7 | 2,9 |
 | Mãos defendidas pelo BB | 34,9% | 37,5% | 41,4% | 47,4% | 54,8% | 60,7% | 62,6% | 81,5% |
 
-**Esse limite é uma média.** O total defendido muda no máximo 0,7 ponto entre sementes, mas mãos isoladas, na fronteira entre pagar e desistir, mudam muito: J2s contra o LJ e A6o contra o UTG, 54 pontos. No conjunto todo, 328 das 8.112 mãos mudam mais de 10 pontos e 35 mudam mais de 30. O pior caso é A2s do SB contra o all-in do BB, 87 pontos. Nelas, a frequência exata não deve ser levada ao pé da letra.
+**Esse limite é uma média.** O total defendido muda no máximo 0,7 ponto entre sementes, mas mãos isoladas, na fronteira entre pagar e desistir, mudam muito: J2s contra o LJ e A6o contra o UTG, 54 pontos. No conjunto todo, 419 das 9.600 mãos mudam mais de 10 pontos e 44 mudam mais de 30. Nelas, a frequência exata não deve ser levada ao pé da letra.
 
-**Quem abriu, contra o all-in**, não melhorou com mais rodadas. A causa ainda não foi investigada.
+**Quem abriu, contra o all-in**, parecia oscilar de 8,5 a 22 pontos, e mais rodadas não ajudavam. A Fase 9 achou a causa: quase tudo vinha de mãos que o jogador nunca abre. O motor não as treina ali, e a frequência delas é acaso. No HJ contra o all-in do BTN, a oscilação é de 30,7 pontos nas mãos que ele não abre e de 1,5 nas que abre.
+
+A medida foi corrigida, sem mudar os limites:
+
+- nas respostas de quem já abriu, cada mão pesa o quanto é aberta;
+- uma mão aberta em menos de 1% das vezes não tem resposta publicada. O arquivo a lista em `unreached`, e o app mostra que ela não chega ali.
+
+Assim, 35 dos 36 cenários passam. A mesma correção reprovou o SB contra o all-in do BB, que a versão 1.10.0 publicava. Os outros 47 cenários daquela versão não mudaram.
 
 ### Limites
 
@@ -147,6 +154,17 @@ Limites fixados na Fase 7 e mantidos na Fase 8. Um cenário só é publicado se:
 - O ganho medido vale dentro do jogo simplificado. No pôquer completo, seria maior.
 - Não foi comparado a um solver externo.
 - 30, 50 e 100 BB continuam indisponíveis: precisam de 3-bets menores e mais tamanhos de aposta.
+
+### Quanto custaria 30 BB
+
+Medido com um 3-bet de 6 BB além do all-in, em 5 milhões de rodadas:
+
+| | Decisões | Frequências | Tempo por rodada |
+| --- | --- | --- | --- |
+| 20 BB, como publicado | 38.396 | 4,4 milhões | 1 |
+| 30 BB, com 3-bet | 154.686 | 17,1 milhões | 1,6 vez |
+
+Com as mesmas rodadas, cada solução levaria cerca de uma hora em quatro núcleos, e o conjunto com as conferências, perto de 3 horas. É uma estimativa: com quatro vezes mais frequências, pode ser preciso mais rodadas para passar nos limites.
 
 ### Árvores com raises, 9 jogadores
 

@@ -1,6 +1,6 @@
 //! Pôquer de Kuhn com dois ou mais jogadores, para conferir os métodos por amostragem.
 
-use crate::public::{DealtGame, Payoffs, PublicTree, Spot};
+use crate::public::{DealtGame, Payoffs, PublicTree};
 use crate::random::Random;
 
 /// Um baralho com uma carta a mais que o número de jogadores, ante 1 e uma só aposta de 1.
@@ -89,8 +89,8 @@ impl DealtGame for Kuhn {
         deck
     }
 
-    fn hand(&self, deal: &Vec<usize>, spot: &Spot) -> usize {
-        deal[spot.player]
+    fn hand(&self, deal: &Vec<usize>, player: usize, _: usize) -> usize {
+        deal[player]
     }
 
     fn payoffs(&self, deal: &Vec<usize>, end: usize) -> Payoffs {

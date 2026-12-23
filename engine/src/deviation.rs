@@ -75,7 +75,7 @@ impl<G: DealtGame> Sampler<'_, G> {
         let tree = self.game.tree();
         let (spot, next) = match &tree.nodes[node] {
             PublicNode::End(end) => {
-                let value = self.game.payoffs(deal, *end)[player];
+                let value = self.game.payoff(deal, *end, player);
                 match last {
                     Some(at) => self.sums.ended[at] += value,
                     None => self.sums.before[player] += value,
@@ -84,7 +84,7 @@ impl<G: DealtGame> Sampler<'_, G> {
             }
             PublicNode::Choice { spot, next } => (&tree.spots[*spot], next),
         };
-        let at = spot.at + self.game.hand(deal, spot) * spot.actions;
+        let at = spot.at + self.game.hand(deal, spot.player, spot.street) * spot.actions;
         if spot.player == player && spot.street == 0 {
             for (action, &child) in next.iter().enumerate() {
                 self.walk(child, deal, player, Some(at + action));
@@ -207,10 +207,10 @@ fn value<G: DealtGame>(
 ) -> f64 {
     let tree = game.tree();
     let (spot, next) = match &tree.nodes[node] {
-        PublicNode::End(end) => return game.payoffs(deal, *end)[player],
+        PublicNode::End(end) => return game.payoff(deal, *end, player),
         PublicNode::Choice { spot, next } => (&tree.spots[*spot], next),
     };
-    let at = spot.at + game.hand(deal, spot) * spot.actions;
+    let at = spot.at + game.hand(deal, spot.player, spot.street) * spot.actions;
     if spot.player != player {
         let action = random.pick(&others[at..at + spot.actions]);
         return value(game, deal, (own, others), next[action], player, random);

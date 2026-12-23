@@ -101,6 +101,19 @@ function parseSizes(value: unknown, scenario: Scenario, path: string): Range['si
   )
 }
 
+/** Só faz sentido quando o jogador já agiu na mão. */
+function parseUnreached(value: unknown, { situation, position }: Scenario, hands: Range['hands'], path: string): HandId[] {
+  if (situation !== 'facing-3bet' && !(situation === 'sb-vs-bb' && position === 'SB')) {
+    fail(path, 'nesta situação toda mão chega à decisão')
+  }
+  if (!Array.isArray(value)) fail(path, 'esperada uma lista')
+  value.forEach((id, index) => {
+    if (typeof id !== 'string' || !isHandId(id)) fail(path, `mão inválida (${String(id)})`)
+    if (hands[id] || value.indexOf(id) !== index) fail(path, `mão repetida (${id})`)
+  })
+  return value as HandId[]
+}
+
 function parseRange(value: unknown, path: string): Range {
   const raw = asObject(value, path)
   const scenario = parseScenario(raw.scenario, `${path}.scenario`)
@@ -115,6 +128,9 @@ function parseRange(value: unknown, path: string): Range {
   return {
     scenario,
     hands,
+    ...(raw.unreached === undefined
+      ? {}
+      : { unreached: parseUnreached(raw.unreached, scenario, hands, `${path}.unreached`) }),
     ...(raw.source === undefined ? {} : { source: parseSource(raw.source, `${path}.source`) }),
     ...(raw.sizes === undefined ? {} : { sizes: parseSizes(raw.sizes, scenario, `${path}.sizes`) }),
   }

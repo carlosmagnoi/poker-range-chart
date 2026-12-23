@@ -116,9 +116,13 @@ pub trait DealtGame: Sync {
     type Deal;
     fn tree(&self) -> &PublicTree;
     fn deal(&self, random: &mut Random) -> Self::Deal;
-    /// Mão de quem decide em `spot`, de 0 a `spot.hands - 1`.
-    fn hand(&self, deal: &Self::Deal, spot: &Spot) -> usize;
+    /// Mão do jogador na rua, de 0 a `spot.hands - 1`.
+    fn hand(&self, deal: &Self::Deal, player: usize, street: usize) -> usize;
     fn payoffs(&self, deal: &Self::Deal, end: usize) -> Payoffs;
+    /// O resultado de um só jogador.
+    fn payoff(&self, deal: &Self::Deal, end: usize, player: usize) -> f64 {
+        self.payoffs(deal, end)[player]
+    }
 }
 
 /// Um jogo pequeno, com todas as distribuições listadas, para medir o erro de forma exata.
@@ -154,7 +158,11 @@ impl<G: DealtGame> Game for Listed<'_, G> {
             PublicNode::End(end) => Step::End(self.game.payoffs(deal, *end)[..tree.players].to_vec()),
             PublicNode::Choice { spot, next } => {
                 let player = tree.spots[*spot].player;
-                let view = format!("{spot}:{}", self.game.hand(deal, &tree.spots[*spot]));
+                let view = format!(
+                    "{spot}:{}",
+                    self.game
+                        .hand(deal, tree.spots[*spot].player, tree.spots[*spot].street)
+                );
                 Step::Choice {
                     player,
                     view,

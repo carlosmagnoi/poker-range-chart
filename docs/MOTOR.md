@@ -16,7 +16,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
 | 7. 9-Max pré-flop | 20 BB, aproximado, com pós-flop simplificado. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
 | 8. Exportação e integração | feito: conjuntos sob demanda, selo por conjunto e defesa do BB a 20 BB |
-| 9. Otimização e testes finais | não iniciada |
+| 9. Otimização e testes finais | feito: medida corrigida para quem abriu, motor cerca de 15% mais rápido, conferência em três navegadores |
 
 **Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e as respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
@@ -163,6 +163,10 @@ npm run engine:build
 ```
 
 `engine:build` atualiza `src/engine/engine.wasm`, que fica no repositório: Vercel e GitHub Pages não precisam de Rust. O CI recompila e exige bytes idênticos.
+
+## Desempenho
+
+Uma rodada a 20 BB com 9 jogadores leva cerca de 13 µs: perto de 230 passos na árvore, de uns 60 ns cada. O sorteio das cartas custa 5%. Não há um gargalo único, e o resto é espera pela memória. Guardar juntos o arrependimento e a média de cada ação, em uma árvore compacta, cortou cerca de 15% do tempo, com saída idêntica byte a byte para a mesma semente.
 
 ## Decisões
 

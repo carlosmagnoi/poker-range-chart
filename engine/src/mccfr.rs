@@ -20,16 +20,76 @@ pub enum Weighting {
 /// Quantas fotos da estratégia formam a média.
 const SNAPSHOTS: u64 = 2000;
 
+/// O que se guarda de cada ação de cada mão. Juntos, porque o passeio usa os dois de uma vez, e a maior
+/// parte do tempo dele é esperar a memória.
+#[derive(Clone, Copy, Default)]
+struct Cell {
+    regret: f64,
+    /// Soma das estratégias. No pré-flop vem das fotos e, nas outras ruas, das mãos sorteadas.
+    total: f64,
+}
+
+/// A árvore em poucos bytes por nó, na mesma ordem.
+#[derive(Clone, Copy)]
+struct Compact {
+    /// Onde começam as células do ponto de decisão ou, em um final, o número dele.
+    at: u32,
+    /// Onde começam os filhos.
+    next: u32,
+    /// Zero em um final.
+    actions: u8,
+    player: u8,
+    street: u8,
+}
+
+fn compact(tree: &PublicTree) -> (Vec<Compact>, Vec<u32>) {
+    let small = |value: usize| u32::try_from(value).expect("árvore grande demais");
+    let mut children = Vec::new();
+    let nodes = tree.nodes.iter().map(|node| match node {
+        PublicNode::End(end) => Compact {
+            at: small(*end),
+            next: 0,
+            actions: 0,
+            player: 0,
+            street: 0,
+        },
+        PublicNode::Choice { spot, next } => {
+            let spot = &tree.spots[*spot];
+            let first = small(children.len());
+            children.extend(next.iter().map(|&child| small(child)));
+            Compact {
+                at: small(spot.at),
+                next: first,
+                actions: spot.actions as u8,
+                player: spot.player as u8,
+                street: spot.street as u8,
+            }
+        }
+    });
+    (nodes.collect(), children)
+}
+
 struct Solver<'a, G: DealtGame> {
     game: &'a G,
-    regrets: Vec<f64>,
-    /// Soma das estratégias. No pré-flop vem das fotos e, nas outras ruas, das mãos sorteadas.
-    total: Vec<f64>,
+    nodes: Vec<Compact>,
+    children: Vec<u32>,
+    cells: Vec<Cell>,
     /// Quando existe, os adversários jogam sempre isto e só um jogador aprende.
     fixed: Option<&'a [f64]>,
     /// Nesta rodada, ignora as ações que já se mostraram muito ruins.
     prune: bool,
     random: Random,
+}
+
+/// `current` sobre células.
+fn current_of(cells: &[Cell], mix: &mut [f64]) {
+    mix.iter_mut()
+        .zip(cells)
+        .for_each(|(p, cell)| *p = cell.regret.max(0.0));
+    let sum: f64 = mix.iter().sum();
+    let uniform = 1.0 / mix.len() as f64;
+    mix.iter_mut()
+        .for_each(|p| *p = if sum > 0.0 { *p / sum } else { uniform });
 }
 
 /// Escreve em `mix` a estratégia atual: proporcional aos arrependimentos positivos.
@@ -53,42 +113,44 @@ impl<G: DealtGame> Solver<'_, G> {
     /// `own` é a chance de o próprio jogador agir assim até aqui.
     fn walk(&mut self, node: usize, deal: &G::Deal, player: usize, own: f64, weight: f64) -> f64 {
         let game = self.game;
-        let tree = game.tree();
-        let (spot, next) = match &tree.nodes[node] {
-            PublicNode::End(end) => return game.payoffs(deal, *end)[player],
-            PublicNode::Choice { spot, next } => (&tree.spots[*spot], next),
-        };
-        let at = spot.at + game.hand(deal, spot) * spot.actions;
+        let spot = self.nodes[node];
+        let (at, count, next) = (spot.at as usize, spot.actions as usize, spot.next as usize);
+        if count == 0 {
+            return game.payoff(deal, at, player);
+        }
+        let (seat, street) = (spot.player as usize, spot.street as usize);
+        let at = at + game.hand(deal, seat, street) * count;
         if let Some(fixed) = self.fixed
-            && spot.player != player
+            && seat != player
         {
-            let action = self.random.pick(&fixed[at..at + spot.actions]);
-            return self.walk(next[action], deal, player, own, weight);
+            let action = self.random.pick(&fixed[at..at + count]);
+            return self.walk(self.children[next + action] as usize, deal, player, own, weight);
         }
         let mut mix = [0.0; MAX_ACTIONS];
-        let mix = &mut mix[..spot.actions];
-        current(&self.regrets[at..at + spot.actions], mix);
-        if spot.player != player {
+        let mix = &mut mix[..count];
+        current_of(&self.cells[at..at + count], mix);
+        if seat != player {
             let action = self.random.pick(mix);
-            return self.walk(next[action], deal, player, own, weight);
+            return self.walk(self.children[next + action] as usize, deal, player, own, weight);
         }
-        if spot.street > 0 || self.fixed.is_some() {
-            for (sum, p) in self.total[at..].iter_mut().zip(&*mix) {
-                *sum += weight * own * p;
+        if street > 0 || self.fixed.is_some() {
+            for (cell, p) in self.cells[at..].iter_mut().zip(&*mix) {
+                cell.total += weight * own * p;
             }
         }
         let mut values = [0.0; MAX_ACTIONS];
         let mut skipped = [false; MAX_ACTIONS];
-        for (action, &child) in next.iter().enumerate() {
-            skipped[action] = self.prune && self.regrets[at + action] < PRUNE;
+        for action in 0..count {
+            skipped[action] = self.prune && self.cells[at + action].regret < PRUNE;
             if !skipped[action] {
+                let child = self.children[next + action] as usize;
                 values[action] = self.walk(child, deal, player, own * mix[action], weight);
             }
         }
         let mean: f64 = mix.iter().zip(&values).map(|(p, value)| p * value).sum();
-        for (action, value) in values[..spot.actions].iter().enumerate() {
+        for (action, value) in values[..count].iter().enumerate() {
             if !skipped[action] {
-                self.regrets[at + action] += weight * (value - mean);
+                self.cells[at + action].regret += weight * (value - mean);
             }
         }
         mean
@@ -97,8 +159,8 @@ impl<G: DealtGame> Solver<'_, G> {
 
 /// Soma à média a estratégia atual de todas as mãos, com o peso da chance de o próprio jogador chegar ali.
 /// Usar só as mãos sorteadas daria, com três ou mais jogadores, um peso que depende também dos outros.
-fn snapshot(tree: &PublicTree, regrets: &[f64], total: &mut [f64], weight: f64) {
-    fn walk(tree: &PublicTree, node: usize, regrets: &[f64], total: &mut [f64], reach: &mut [Vec<f64>]) {
+fn snapshot(tree: &PublicTree, cells: &mut [Cell], weight: f64) {
+    fn walk(tree: &PublicTree, node: usize, cells: &mut [Cell], reach: &mut [Vec<f64>]) {
         let PublicNode::Choice { spot, next } = &tree.nodes[node] else {
             return;
         };
@@ -110,11 +172,11 @@ fn snapshot(tree: &PublicTree, regrets: &[f64], total: &mut [f64], weight: f64) 
         for (hand, own) in reach[spot.player].iter().enumerate() {
             let range = hand * spot.actions..(hand + 1) * spot.actions;
             let at = spot.at + range.start..spot.at + range.end;
-            current(&regrets[at.clone()], &mut mixes[range.clone()]);
-            total[at]
+            current_of(&cells[at.clone()], &mut mixes[range.clone()]);
+            cells[at]
                 .iter_mut()
                 .zip(&mixes[range])
-                .for_each(|(sum, p)| *sum += own * p);
+                .for_each(|(cell, p)| cell.total += own * p);
         }
         for (action, &child) in next.iter().enumerate() {
             if matches!(tree.nodes[child], PublicNode::End(_)) {
@@ -124,15 +186,14 @@ fn snapshot(tree: &PublicTree, regrets: &[f64], total: &mut [f64], weight: f64) 
             for (hand, own) in reach[spot.player].iter_mut().enumerate() {
                 *own *= mixes[hand * spot.actions + action];
             }
-            walk(tree, child, regrets, total, reach);
+            walk(tree, child, cells, reach);
             reach[spot.player] = before;
         }
     }
     walk(
         tree,
         0,
-        regrets,
-        total,
+        cells,
         &mut vec![vec![weight; tree.spots[0].hands]; tree.players],
     );
 }
@@ -150,11 +211,12 @@ impl<'a, G: DealtGame> Solver<'a, G> {
     fn new(game: &'a G, fixed: Option<&'a [f64]>, seed: u64) -> Self {
         let tree = game.tree();
         assert!(tree.spots.iter().all(|spot| spot.actions <= MAX_ACTIONS));
-        let zeros = || vec![0.0; tree.size()];
+        let (nodes, children) = compact(tree);
         Solver {
             game,
-            regrets: zeros(),
-            total: zeros(),
+            nodes,
+            children,
+            cells: vec![Cell::default(); tree.size()],
             fixed,
             prune: false,
             random: Random::new(seed),
@@ -204,10 +266,10 @@ fn learn<G: DealtGame>(game: &G, rounds: u64, weighting: Weighting, seed: u64) -
             solver.walk(0, &deal, player, 1.0, weight);
         });
         if round % every == 0 {
-            snapshot(tree, &solver.regrets, &mut solver.total, weight);
+            snapshot(tree, &mut solver.cells, weight);
         }
     }
-    solver.total
+    solver.cells.iter().map(|cell| cell.total).collect()
 }
 
 /// Em big blinds.
@@ -219,21 +281,22 @@ pub fn exploit<G: DealtGame>(game: &G, strategy: &[f64], player: usize, rounds: 
     let mut solver = Solver::new(game, Some(strategy), seed);
     // Parte da estratégia atual, com o peso de algumas dezenas de mãos: aprender do zero levaria muito mais.
     solver
-        .regrets
+        .cells
         .iter_mut()
         .zip(strategy)
-        .for_each(|(regret, p)| *regret = PRIOR * p);
+        .for_each(|(cell, p)| cell.regret = PRIOR * p);
     for round in 1..=rounds {
         let deal = game.deal(&mut solver.random);
         solver.prune = round % RETRY != 0;
         solver.walk(0, &deal, player, 1.0, Weighting::Linear.of(round, rounds));
     }
+    let total: Vec<f64> = solver.cells.iter().map(|cell| cell.total).collect();
     let mut result = strategy.to_vec();
     for spot in game.tree().spots.iter().filter(|spot| spot.player == player) {
         for at in (0..spot.hands).map(|hand| spot.at + hand * spot.actions) {
             let range = at..at + spot.actions;
-            if solver.total[range.clone()].iter().any(|&sum| sum > 0.0) {
-                current(&solver.total[range.clone()], &mut result[range]);
+            if total[range.clone()].iter().any(|&sum| sum > 0.0) {
+                current(&total[range.clone()], &mut result[range]);
             }
         }
     }

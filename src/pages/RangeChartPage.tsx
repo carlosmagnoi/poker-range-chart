@@ -68,7 +68,7 @@ export function RangeChartPage() {
           <NoData set={set} />
         )}
         {!range ? null : selected ? (
-          <HandDetails hand={selected} strategy={range.hands[selected]} sizes={range.sizes} />
+          <HandDetails hand={selected} strategy={range.hands[selected]} sizes={range.sizes} unreached={range.unreached?.includes(selected)} />
         ) : (
           <p className="chart-hint">Escolha uma mão na matriz para ver a estratégia e as combinações.</p>
         )}

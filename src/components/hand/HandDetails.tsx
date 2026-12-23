@@ -19,9 +19,11 @@ interface Props {
   hand: HandId
   strategy: HandStrategy | undefined
   sizes?: Range['sizes']
+  /** A mão não chega a esta decisão pelas ações do próprio jogador. */
+  unreached?: boolean
 }
 
-export function HandDetails({ hand, strategy, sizes }: Props) {
+export function HandDetails({ hand, strategy, sizes, unreached }: Props) {
   const combos = getCombos(hand)
   const shares = getShares(strategy)
 
@@ -49,7 +51,11 @@ export function HandDetails({ hand, strategy, sizes }: Props) {
           </dl>
         </>
       ) : (
-        <p className="muted">Sem dados para esta mão neste cenário.</p>
+        <p className="muted">
+          {unreached
+            ? 'Esta mão quase nunca abre com raise aqui, então não tem resposta ao reraise.'
+            : 'Sem dados para esta mão neste cenário.'}
+        </p>
       )}
 
       <h3>{combos.length} combinações</h3>

@@ -76,6 +76,8 @@ export interface Range {
   scenario: Scenario
   /** Mão ausente significa "sem dados", nunca fold. */
   hands: Partial<Record<HandId, HandStrategy>>
+  /** Mãos que o próprio jogador não leva até aqui: quem nunca abre 72o não responde a um 3-bet com ela. */
+  unreached?: HandId[]
   /** Substitui a origem do conjunto, por exemplo em um range editado. */
   source?: RangeSource
   /** Tamanho de cada ação, em big blinds, quando a fonte informa. */

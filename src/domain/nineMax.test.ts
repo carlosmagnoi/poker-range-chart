@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getOfficialSet } from '../services/gtoRepository'
 import { findRange, loadBuiltIn } from '../services/rangeRepository'
 import { requestSolution } from '../services/solutionService'
+import type { HandId } from '../types/hand'
 import type { PositionId, Range, RangeSource } from '../types/strategy'
 import { getDataStatus } from './dataStatus'
 import { COMBOS_PER_KIND, MATRIX } from './hands'
@@ -22,7 +23,7 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
     expect(spots).toHaveLength(8)
     for (const spot of spots) expect(findRange(set, spot)?.sizes).toEqual({ raise: 2.2 })
     for (const range of set.ranges) {
-      expect(Object.keys(range.hands)).toHaveLength(169)
+      expect(Object.keys(range.hands).length + (range.unreached?.length ?? 0)).toBe(169)
       expect(range.hands.AA?.fold ?? 0, scenarioKey(range.scenario)).toBe(0)
     }
   })
@@ -42,10 +43,24 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
     expect(all).toEqual([...all].sort((a, b) => a - b))
   })
 
+  it('só responde a um reraise com as mãos que abre', () => {
+    const answers = set.ranges.filter(({ scenario }) => scenario.situation === 'facing-3bet')
+    expect(answers).toHaveLength(35)
+    for (const { scenario, hands, unreached = [] } of answers) {
+      const opening = open(scenario.position).hands
+      for (const id of unreached) expect(opening[id]?.raise ?? 0, id).toBeLessThan(1)
+      for (const id of Object.keys(hands) as HandId[]) expect(opening[id]?.raise, id).toBeGreaterThanOrEqual(1)
+    }
+    const copy = importSet(JSON.parse(serializeSet(set)), [])
+    expect(copy.ranges.filter((range) => range.unreached)).toHaveLength(35)
+  })
+
   it('contra um raise há fold: ninguém realiza toda a equity de uma mão ruim', () => {
     const answers = set.ranges.filter(({ scenario }) => scenario.situation !== 'rfi')
     expect(answers.length).toBeGreaterThan(0)
-    for (const range of answers) expect(range.hands['72o']?.fold).toBeGreaterThan(99)
+    for (const range of answers) {
+      if (!range.unreached?.includes('72o')) expect(range.hands['72o']?.fold).toBeGreaterThan(99)
+    }
   })
 
   it('nunca passa de aproximado, mesmo com a ficha completa', () => {

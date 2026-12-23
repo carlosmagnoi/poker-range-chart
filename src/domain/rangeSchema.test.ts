@@ -41,6 +41,17 @@ describe('validação de ranges', () => {
     expect(() => parseRangeSet(withScenario({ ...RFI, situation: '3bet', versus: 'CO' }))).toThrow('não guarda ranges')
   })
 
+  it('aceita mãos que não chegam à decisão só onde o jogador já agiu', () => {
+    const scenario = { situation: 'facing-3bet', position: 'CO', versus: 'BTN', stack: 100 }
+    const parse = (range: object) =>
+      parseRangeSet({ ...demoJson, ranges: [{ scenario, hands: { AA: { call: 100 } }, ...range }] }).ranges[0]
+    expect(parse({ unreached: ['72o'] }).unreached).toEqual(['72o'])
+    expect(() => parse({ unreached: ['72x'] })).toThrow('mão inválida')
+    expect(() => parse({ unreached: ['AA'] })).toThrow('mão repetida')
+    expect(() => parse({ unreached: ['72o', '72o'] })).toThrow('mão repetida')
+    expect(() => parse({ scenario: RFI, hands: {}, unreached: ['72o'] })).toThrow('toda mão chega')
+  })
+
   it('rejeita mão inválida e cenário repetido', () => {
     const [range] = demoJson.ranges
     expect(() => parseRangeSet({ ...demoJson, ranges: [range, range] })).toThrow('cenário repetido')

@@ -36,8 +36,9 @@ const countCombos = (hands: readonly HandId[]) =>
   hands.reduce((sum, hand) => sum + COMBOS_PER_KIND[getCell(hand).kind], 0)
 
 /** Verificações de integridade de um range, na ordem em que aparecem na interface. */
-export function checkRange({ scenario, hands }: Range, source: RangeSource, format: TableFormat): Check[] {
-  const present = Object.keys(hands) as HandId[]
+export function checkRange({ scenario, hands, unreached = [] }: Range, source: RangeSource, format: TableFormat): Check[] {
+  // Uma mão que não chega à decisão conta como representada, porque o arquivo a declara.
+  const present = [...(Object.keys(hands) as HandId[]), ...unreached]
   const missing = MATRIX.length - present.length
   const total = countCombos(MATRIX.map(({ id }) => id))
   const wrongSum = Object.entries(hands).find(
@@ -45,7 +46,7 @@ export function checkRange({ scenario, hands }: Range, source: RangeSource, form
   )
   const checks: Check[] = [
     { label: 'Frequências somam 100%', ok: !wrongSum, detail: wrongSum ? `erro em ${wrongSum[0]}` : 'todas as mãos' },
-    { label: '169 mãos representadas', ok: missing === 0, detail: missing ? `faltam ${missing}` : 'completo' },
+    { label: '169 mãos representadas', ok: missing === 0, detail: missing ? `faltam ${missing}` : unreached.length ? `${unreached.length} não chegam a esta decisão` : 'completo' },
     {
       label: 'Combinações',
       ok: countCombos(present) === total,

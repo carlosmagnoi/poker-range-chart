@@ -12,7 +12,7 @@ use crate::cards::{Card, CardSet};
 use crate::evaluator::{Strength, evaluate};
 use crate::hands::{CLASSES, Combo};
 use crate::preflop::push_fold_menu;
-use crate::public::{DealtGame, MAX_PLAYERS, Payoffs, PublicTree, Spot};
+use crate::public::{DealtGame, MAX_PLAYERS, Payoffs, PublicTree};
 use crate::random::Random;
 use crate::table::{Table, layers, to_blinds};
 
@@ -159,13 +159,13 @@ impl DealtGame for Preflop {
         deal
     }
 
-    fn hand(&self, deal: &Deal, spot: &Spot) -> usize {
+    fn hand(&self, deal: &Deal, player: usize, street: usize) -> usize {
         match &self.buckets {
-            Some(buckets) if spot.street > 0 => {
-                let street = spot.street - 1;
-                buckets.of(street, deal.boards[street], deal.combos[spot.player] as usize)
+            Some(buckets) if street > 0 => {
+                let combo = deal.combos[player] as usize;
+                buckets.of(street - 1, deal.boards[street - 1], combo)
             }
-            _ => deal.hands[spot.player] as usize,
+            _ => deal.hands[player] as usize,
         }
     }
 
@@ -182,6 +182,32 @@ impl DealtGame for Preflop {
             let winners = seats.clone().filter(|&seat| deal.strengths[seat] == best).count() as f64;
             for seat in seats.filter(|&seat| deal.strengths[seat] == best) {
                 result[seat] += amount / winners;
+            }
+        }
+        result
+    }
+
+    fn payoff(&self, deal: &Deal, end: usize, player: usize) -> f64 {
+        let ending = &self.endings[end];
+        let mut result = ending.paid[player];
+        let own = deal.strengths[player];
+        for &(amount, eligible) in ending
+            .pots
+            .iter()
+            .filter(|(_, eligible)| eligible >> player & 1 == 1)
+        {
+            let (mut left, mut winners) = (eligible, 0u32);
+            while left != 0 {
+                let strength = deal.strengths[left.trailing_zeros() as usize];
+                if strength > own {
+                    winners = 0;
+                    break;
+                }
+                winners += (strength == own) as u32;
+                left &= left - 1;
+            }
+            if winners > 0 {
+                result += amount / winners as f64;
             }
         }
         result
@@ -223,7 +249,9 @@ mod tests {
             for _ in 0..20 {
                 let deal = game.deal(&mut random);
                 for end in 0..game.tree().ends {
-                    assert!(game.payoffs(&deal, end).iter().sum::<f64>().abs() < 1e-9);
+                    let all = game.payoffs(&deal, end);
+                    assert!(all.iter().sum::<f64>().abs() < 1e-9);
+                    (0..players).for_each(|player| assert_eq!(game.payoff(&deal, end, player), all[player]));
                 }
             }
         }
@@ -360,7 +388,7 @@ mod tests {
                 assert!(game.payoffs(&deal, end).iter().sum::<f64>().abs() < 1e-9);
             }
             for spot in &game.tree().spots {
-                assert!(game.hand(&deal, spot) < spot.hands);
+                assert!(game.hand(&deal, spot.player, spot.street) < spot.hands);
             }
         }
         let found = |rounds| {

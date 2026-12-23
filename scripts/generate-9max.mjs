@@ -20,6 +20,9 @@ const MAX_SHIFT = 4
 /** Se a situação quase nunca acontece, o motor quase não a treinou. Em % das mãos de quem agiu antes. */
 const MIN_REACHED = 3
 
+/** Mão que o jogador abre menos que isto, em %, não tem resposta publicada: ela quase nunca chega ali. */
+const MIN_OPENED = 1
+
 const SEATS = ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']
 const RANKS = 'AKQJT98765432'
 /** Mesma ordem da matriz: linha por linha. */
@@ -29,7 +32,11 @@ const HANDS = [...RANKS].flatMap((_, row) =>
     combos: row === col ? 6 : col > row ? 4 : 12,
   })),
 )
-const average = (values) => values.reduce((sum, value, i) => sum + HANDS[i].combos * value, 0) / 1326
+/** Média por combinação. `weights` diz quanto cada mão conta. */
+function average(values, weights = values.map(() => 1)) {
+  const total = HANDS.reduce((sum, { combos }, i) => sum + combos * weights[i], 0)
+  return values.reduce((sum, value, i) => sum + HANDS[i].combos * weights[i] * value, 0) / total
+}
 
 const read = (name) => {
   const text = readFileSync(name, 'utf8')
@@ -85,6 +92,20 @@ function reached({ before }) {
   return average(spot.hands.map((mix) => mix[spot.actions.indexOf(action)]))
 }
 
+/**
+ * Quanto cada mão chega a esta decisão pelas ações do próprio jogador, em %. Uma mão que ele não abre
+ * nunca responde a um reraise: o motor não a treina, e a frequência dela ali é só acaso.
+ */
+function opened({ seat, before }) {
+  const own = before.findIndex((text) => text.startsWith(`${seat} `))
+  if (own < 0) return HANDS.map(() => 100)
+  const spot = main.spots.get(`${seat}|${before.slice(0, own).join('|')}`)
+  return spot.hands.map((mix) => {
+    const frequency = mix[spot.actions.indexOf(before[own].split(' ')[1])]
+    return frequency < MIN_OPENED ? 0 : frequency
+  })
+}
+
 const ACTIONS = { raise2200: 'raise', allin: 'allin', call: 'call', fold: 'fold' }
 const ranges = []
 const left = []
@@ -98,25 +119,28 @@ for (const [key, spot] of main.spots) {
   const mine = played(spot)
   const other = played(seed.spots.get(key))
   const differences = mine.map((value, i) => Math.abs(value - other[i]))
-  const spotNoise = average(differences)
-  const spotShift = Math.max(...variants.map(({ spots }) => Math.abs(average(mine) - average(played(spots.get(key))))))
+  const weights = opened(spot)
+  const spotNoise = average(differences, weights)
+  const spotShift = Math.max(...variants.map(({ spots }) => Math.abs(average(mine, weights) - average(played(spots.get(key)), weights))))
   if (reached(spot) < MIN_REACHED || spotNoise > MAX_NOISE || spotShift > MAX_SHIFT) {
     left.push(`${key}: ocorre ${reached(spot).toFixed(1)}%, semente ${spotNoise.toFixed(1)}, modelo ${spotShift.toFixed(1)}`)
     continue
   }
   noise = Math.max(noise, spotNoise)
-  worst = Math.max(worst, ...differences)
+  worst = Math.max(worst, ...differences.filter((_, i) => weights[i] > 0))
   shift = Math.max(shift, spotShift)
   const rfi = scenario.situation === 'rfi'
   const name = (action) => (rfi && action === 'call' ? 'limp' : ACTIONS[action])
   ranges.push({
     scenario,
     hands: Object.fromEntries(
-      spot.hands.map((mix, i) => [
-        HANDS[i].id,
-        Object.fromEntries(mix.map((frequency, a) => [name(spot.actions[a]), frequency]).filter(([, value]) => value > 0)),
-      ]),
+      spot.hands.flatMap((mix, i) => {
+        if (weights[i] === 0) return []
+        const actions = mix.map((frequency, a) => [name(spot.actions[a]), frequency])
+        return [[HANDS[i].id, Object.fromEntries(actions.filter(([, value]) => value > 0))]]
+      }),
     ),
+    ...(weights.includes(0) && { unreached: HANDS.filter((_, i) => weights[i] === 0).map(({ id }) => id) }),
     ...(rfi && { sizes: { raise: 2.2 } }),
   })
 }
