@@ -198,7 +198,10 @@ mod tests {
             cfr.run(rounds - cfr.rounds);
             let average = cfr.average();
             let error = nash_conv(tree, &average);
-            assert!(error >= 0.0 && error < factor / f64::from(rounds).sqrt(), "{rounds} rodadas: {error}");
+            assert!(
+                error >= 0.0 && error < factor / f64::from(rounds).sqrt(),
+                "{rounds} rodadas: {error}"
+            );
             assert!((expected_values(tree, &average)[0] - value).abs() <= error);
         }
     }
