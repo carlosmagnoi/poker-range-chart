@@ -1,8 +1,10 @@
 import { Copy, Download, type LucideIcon, Pencil, Trash2 } from 'lucide-react'
 import { FORMATS } from '../../config/formats'
 import { hasDemoRanges } from '../../domain/library'
+import { getSetStatus } from '../../domain/dataStatus'
 import type { RangeSet } from '../../types/strategy'
 import { MatrixPreview } from '../matrix/MatrixPreview'
+import { StatusTag } from '../ui/DataOrigin'
 
 interface Props {
   set: RangeSet
@@ -45,6 +47,7 @@ export function SetRow({ set, active, locked, onUse, onDuplicate, onExport, onRe
           {set.source.label}
           {containsDemo && set.source.kind !== 'demo' && ', contém dados de exemplo'}
         </p>
+        <StatusTag status={getSetStatus(set)} />
       </div>
       <div className="set-actions">
         {tools.map(
@@ -71,6 +74,20 @@ export function SetRow({ set, active, locked, onUse, onDuplicate, onExport, onRe
           Usar
         </button>
       )}
+    </li>
+  )
+}
+
+/** Conjunto do app cujo arquivo ainda não chegou ou não pôde ser lido. */
+export function PendingSetRow({ name, failed }: { name: string; failed: boolean }) {
+  return (
+    <li className="set-row">
+      <MatrixPreview range={undefined} />
+      <div className="set-info">
+        <h2>{name}</h2>
+        {failed && <p>O arquivo não pôde ser lido. Verifique a conexão e recarregue a página.</p>}
+        <StatusTag status={failed ? 'unavailable' : 'loading'} />
+      </div>
     </li>
   )
 }

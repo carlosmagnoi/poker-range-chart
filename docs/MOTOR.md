@@ -15,7 +15,8 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 5. CFR+ e validação | feita |
 | 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
 | 7. 9-Max pré-flop | 20 BB, aproximado, com pós-flop simplificado. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
-| 8 e 9. Exportação, otimização | não iniciadas |
+| 8. Exportação e integração | em andamento: conjuntos sob demanda e selo por conjunto feitos; defesa do BB em cálculo |
+| 9. Otimização e testes finais | não iniciada |
 
 **Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e parte das respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
@@ -136,15 +137,16 @@ node scripts/generate-headsup.mjs /tmp/solucao-hu.json AAAA-MM-DD
 
 ## O que ainda não existe
 
-- **Flop com fichas para apostar.** `preflop` recusa qualquer árvore que chegue lá, em vez de estimar um valor.
-- **Mais de 2 jogadores no pré-flop.** As apostas já aceitam até 9, mas o cálculo do showdown e a solução não.
+- **30, 50 e 100 BB com 9 jogadores.** Precisam de 3-bets menores e mais tamanhos de aposta.
+- **Pós-flop sem agrupar mãos.** Hoje elas são reunidas por força e potencial.
+- **Pós-flop na interface.** O motor o usa para calcular o pré-flop, mas o app não o mostra.
 - **Raise mínimo.** Os tamanhos vêm do cardápio, sem conferir a regra do reraise.
 
 ## Integração com o app
 
 ```
 HandDetails → useEngine → services/engineClient → engine/worker → engine/bindings → engine.wasm
-NoData      → services/solutionService → domain/solutionQuery → conjuntos incluídos no app
+NoData      → services/solutionService → domain/solutionQuery → conjunto aberto
 ```
 
 - O motor só é baixado quando a pessoa abre "Equity" ou "Jogo formado até o river". Funciona offline depois que o PWA guarda os arquivos.

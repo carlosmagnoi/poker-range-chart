@@ -164,6 +164,35 @@ impl<'a, G: DealtGame> Solver<'a, G> {
 
 /// Estratégia média depois de `rounds` rodadas. A mesma semente repete o resultado.
 pub fn solve<G: DealtGame>(game: &G, rounds: u64, weighting: Weighting, seed: u64) -> Vec<f64> {
+    normalize(game.tree(), &learn(game, rounds, weighting, seed))
+}
+
+/// Resolve o jogo uma vez por semente, em paralelo, e junta as médias. Cada parte pesa em uma mão o quanto
+/// o próprio jogador chega a ela. Com dois jogadores, o erro da junção nunca passa da média dos erros das
+/// partes. Com mais, isso não é garantido e precisa ser medido.
+pub fn solve_parts<G>(game: &G, rounds: u64, weighting: Weighting, seeds: &[u64]) -> Vec<f64>
+where
+    G: DealtGame + Sync,
+{
+    let mut parts = std::thread::scope(|scope| {
+        let tasks: Vec<_> = seeds
+            .iter()
+            .map(|&seed| scope.spawn(move || learn(game, rounds, weighting, seed)))
+            .collect();
+        tasks
+            .into_iter()
+            .map(|task| task.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    let mut total = parts.pop().expect("ao menos uma semente");
+    for part in parts {
+        total.iter_mut().zip(part).for_each(|(sum, value)| *sum += value);
+    }
+    normalize(game.tree(), &total)
+}
+
+/// Soma das estratégias de todas as rodadas, ainda sem virar frequência.
+fn learn<G: DealtGame>(game: &G, rounds: u64, weighting: Weighting, seed: u64) -> Vec<f64> {
     let tree = game.tree();
     let mut solver = Solver::new(game, None, seed);
     let every = (rounds / SNAPSHOTS).max(1);
@@ -178,7 +207,7 @@ pub fn solve<G: DealtGame>(game: &G, rounds: u64, weighting: Weighting, seed: u6
             snapshot(tree, &solver.regrets, &mut solver.total, weight);
         }
     }
-    normalize(tree, &solver.total)
+    solver.total
 }
 
 /// Em big blinds.

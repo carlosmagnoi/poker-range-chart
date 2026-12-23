@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findRange, getBuiltInSets } from '../services/rangeRepository'
+import { findRange, getDefaultSet, loadBuiltIn } from '../services/rangeRepository'
 import type { Scenario } from '../types/strategy'
 import { getDataStatus } from './dataStatus'
 import { applyStrategy } from './editing'
@@ -8,7 +8,8 @@ import { duplicateSet, importSet, serializeSet } from './library'
 import { parseRangeSet } from './rangeSchema'
 import { getPositions, getSituations, getSpots, normalizeScenario } from './scenario'
 
-const [solved, , , , demo] = getBuiltInSets()
+const solved = getDefaultSet()
+const demo = await loadBuiltIn('demo-mtt-6max')
 const hands = (scenario: Scenario) => findRange(solved, scenario)!.hands
 const played = (scenario: Scenario) =>
   MATRIX.reduce((sum, { id, kind }) => sum + (COMBOS_PER_KIND[kind] * (100 - (hands(scenario)[id]?.fold ?? 0))) / 100, 0) / 1326

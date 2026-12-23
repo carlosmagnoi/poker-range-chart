@@ -1,7 +1,7 @@
 import { MAX_EXPLOITABILITY } from '../config/gto'
 import { FORMATS } from '../config/formats'
 import type { HandId } from '../types/hand'
-import type { Range, RangeSource, TableFormat } from '../types/strategy'
+import type { Range, RangeSet, RangeSource, TableFormat } from '../types/strategy'
 import { COMBOS_PER_KIND, getCell, MATRIX } from './hands'
 
 /** Confiança nos dados exibidos. Calculada aqui, nunca declarada pelo arquivo. */
@@ -14,6 +14,15 @@ export function getDataStatus(range: Pick<Range, 'hands'> | undefined, source: R
   const { checked, exact, method, simplified, accuracy, original, exploitability = 0 } = source.solution
   if (simplified) return 'approximate'
   return exploitability <= MAX_EXPLOITABILITY && checked && exact && method && accuracy && original ? 'verified' : 'approximate'
+}
+
+/** Do menos ao mais confiável. */
+const CONFIDENCE = ['demo', 'imported', 'personal', 'approximate', 'verified'] as const
+
+/** Selo de um conjunto: o do seu range menos confiável. */
+export function getSetStatus({ ranges, source }: RangeSet): DataStatus {
+  const found = new Set(ranges.map((range) => getDataStatus(range, range.source ?? source)))
+  return CONFIDENCE.find((status) => found.has(status)) ?? 'unavailable'
 }
 
 export interface Check {

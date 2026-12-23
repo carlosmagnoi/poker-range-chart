@@ -1,7 +1,7 @@
 import { Plus, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { SetFormDialog } from '../components/library/SetFormDialog'
-import { SetRow } from '../components/library/SetRow'
+import { PendingSetRow, SetRow } from '../components/library/SetRow'
 import { Dialog } from '../components/ui/Dialog'
 import { useLibrary } from '../hooks/useLibrary'
 import { useRanges } from '../state/RangesContext'
@@ -16,6 +16,14 @@ export function LibraryPage() {
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const close = () => setDialog(null)
+  const getRow = (set: RangeSet) => ({
+    set,
+    active: set.id === library.activeId,
+    locked,
+    onUse: () => library.use(set),
+    onDuplicate: () => library.duplicate(set),
+    onExport: () => library.exportFile(set),
+  })
 
   return (
     <div className="library">
@@ -70,22 +78,17 @@ export function LibraryPage() {
       )}
 
       <ul>
-        {library.sets.map((set) => {
-          const isProtected = library.isProtected(set)
-          return (
-            <SetRow
-              key={set.id}
-              set={set}
-              active={set.id === library.activeId}
-              locked={locked}
-              onUse={() => library.use(set)}
-              onDuplicate={() => library.duplicate(set)}
-              onExport={() => library.exportFile(set)}
-              onRename={isProtected ? undefined : () => setDialog({ type: 'rename', set })}
-              onDelete={isProtected ? undefined : () => setDialog({ type: 'delete', set })}
-            />
-          )
-        })}
+        {library.builtIn.map(({ id, name, set }) =>
+          set ? <SetRow key={id} {...getRow(set)} /> : <PendingSetRow key={id} name={name} failed={library.hasFailed(id)} />,
+        )}
+        {library.own.map((set) => (
+          <SetRow
+            key={set.id}
+            {...getRow(set)}
+            onRename={() => setDialog({ type: 'rename', set })}
+            onDelete={() => setDialog({ type: 'delete', set })}
+          />
+        ))}
       </ul>
       <p className="muted">Os conjuntos ficam só neste navegador. Exporte em JSON para ter uma cópia de segurança.</p>
 

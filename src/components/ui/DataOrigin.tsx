@@ -1,10 +1,12 @@
-import { CircleAlert, FileInput, FlaskConical, type LucideIcon, ShieldCheck, UserPen } from 'lucide-react'
+import { Ban, CircleAlert, FileInput, FlaskConical, LoaderCircle, type LucideIcon, ShieldCheck, UserPen } from 'lucide-react'
 import { checkRange, type DataStatus, getDataStatus } from '../../domain/dataStatus'
 import type { Range, RangeSource, Solution, TableFormat } from '../../types/strategy'
 
-type Available = Exclude<DataStatus, 'unavailable'>
 
-const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string; simplifiedNote?: string }> = {
+/** `loading`: o arquivo ainda está sendo baixado. */
+type Tag = DataStatus | 'loading'
+
+const STATUS: Record<Tag, { icon: LucideIcon; label: string; note?: string; simplifiedNote?: string }> = {
   verified: { icon: ShieldCheck, label: 'Solução validada' },
   approximate: {
     icon: CircleAlert,
@@ -15,6 +17,8 @@ const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string
   imported: { icon: FileInput, label: 'Importado', note: 'Origem não verificada.' },
   personal: { icon: UserPen, label: 'Pessoal', note: 'Não é uma solução GTO.' },
   demo: { icon: FlaskConical, label: 'Exemplo, não é GTO' },
+  unavailable: { icon: Ban, label: 'Indisponível' },
+  loading: { icon: LoaderCircle, label: 'Carregando' },
 }
 
 const decimal = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 6 })
@@ -44,7 +48,7 @@ function describeSolution(solution: Solution, stack: number): [string, string | 
   ]
 }
 
-export function StatusTag({ status }: { status: Available }) {
+export function StatusTag({ status }: { status: Tag }) {
   const { icon: Icon, label } = STATUS[status]
   return (
     <span className="status-tag" data-status={status}>

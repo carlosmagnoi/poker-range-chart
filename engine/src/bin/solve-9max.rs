@@ -3,6 +3,7 @@
 //!   cargo run --release --bin solve-9max -- stack=20 rodadas=150 sorteios=200 semente=1
 //!
 //! Rodadas, sorteios e treino em milhões. Outras opções, com o valor padrão:
+//!   partes=1     soluções independentes, em paralelo, cuja média é o resultado; cada uma joga todas as rodadas
 //!   entram=3     jogadores no pote antes do flop
 //!   raise3=0     3-bet em milésimos de BB, além do all-in; 0 para só all-in
 //!   aposta=50    aposta depois do flop, em % do pote; 0 para nenhuma, e o pote vai direto ao river
@@ -22,7 +23,7 @@ use poker_engine::betting::{Action, Limp, Menu, Postflop};
 use poker_engine::buckets::{Buckets, Detail};
 use poker_engine::deviation::{compare, measure};
 use poker_engine::hands::CLASSES;
-use poker_engine::mccfr::{Weighting, exploit, solve};
+use poker_engine::mccfr::{Weighting, exploit, solve_parts};
 use poker_engine::multiway::{Choice, Preflop};
 use poker_engine::public::DealtGame;
 use poker_engine::table::{Ante, BIG_BLIND, Table};
@@ -94,6 +95,7 @@ fn main() {
         ("rodadas", 1),
         ("sorteios", 4),
         ("semente", 1),
+        ("partes", 1),
         ("entram", 3),
         ("raise3", 0),
         ("aposta", 50),
@@ -158,12 +160,11 @@ fn main() {
         tree.size(),
         clock.elapsed()
     );
-    let mut strategy = solve(
-        &game,
-        million("rodadas"),
-        Weighting::Linear,
-        get("semente") as u64,
-    );
+    // Sementes diferentes nunca repetem uma parte.
+    let seeds: Vec<u64> = (0..get("partes") as u64)
+        .map(|part| get("semente") as u64 + part * 1_000_000)
+        .collect();
+    let mut strategy = solve_parts(&game, million("rodadas"), Weighting::Linear, &seeds);
     for spot in &tree.spots {
         strategy[spot.at..spot.at + spot.hands * spot.actions]
             .chunks_mut(spot.actions)

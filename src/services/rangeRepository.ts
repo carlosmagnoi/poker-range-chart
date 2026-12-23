@@ -1,7 +1,4 @@
-import demoJson from '../data/demo/demo-range-set.json'
 import pushFoldJson from '../data/solver/pushfold-3max.json'
-import nineMaxJson from '../data/solver/9max-20bb.json'
-import headsUpJson from '../data/solver/pushfold-hu.json'
 import { CREATED } from '../domain/editing'
 import { createSet } from '../domain/library'
 import { parseRangeSet } from '../domain/rangeSchema'
@@ -16,27 +13,76 @@ const ACTIVE_KEY = 'active-set'
 /** Ranges que a versão 2 guardava sobre o conjunto oficial de 9 lugares. */
 const VERSION_2_EDITS_KEY = 'official-edits'
 
-const demoSet = parseRangeSet(demoJson)
-export const getDemoSet = (): RangeSet => demoSet
-
 const DEMO_EDITS_KEY = 'saved-ranges'
 
-/** Conjuntos que vêm com o app, o padrão primeiro. As edições ficam à parte, para que eles nunca mudem. */
-const pushFoldSet = parseRangeSet(pushFoldJson)
-const headsUpSet = parseRangeSet(headsUpJson)
-const nineMaxSet = parseRangeSet(nineMaxJson)
-const getBuiltIn = (): { set: RangeSet; editsKey: string }[] => [
-  { set: pushFoldSet, editsKey: 'edits-pushfold-3max' },
-  { set: headsUpSet, editsKey: 'edits-pushfold-hu' },
-  // Aproximado: fica fora do conjunto GTO, que só aceita soluções validadas.
-  { set: nineMaxSet, editsKey: 'edits-9max-20bb' },
-  { set: getOfficialSet(), editsKey: 'edits-gto-9max' },
-  { set: demoSet, editsKey: DEMO_EDITS_KEY },
+interface BuiltIn {
+  id: string
+  /** Repetido do arquivo, para a Biblioteca listar o conjunto antes de carregá-lo. */
+  name: string
+  /** As edições ficam à parte, para que o conjunto original nunca mude. */
+  editsKey: string
+  load: () => Promise<{ default: unknown }>
+}
+
+/** O padrão vem junto com o app: ele abre mesmo se nenhum outro arquivo puder ser lido. */
+const defaultSet = parseRangeSet(pushFoldJson)
+export const getDefaultSet = (): RangeSet => defaultSet
+
+const DEMO_ID = 'demo-mtt-6max'
+const OFFICIAL_EDITS_KEY = 'edits-gto-9max'
+
+/** Conjuntos baixados só quando usados, na ordem da Biblioteca. O oficial entra pelo `gtoRepository`. */
+const ON_DEMAND: BuiltIn[] = [
+  {
+    id: 'mtt-hu-pushfold',
+    name: 'MTT Heads-Up Push/Fold',
+    editsKey: 'edits-pushfold-hu',
+    load: () => import('../data/solver/pushfold-hu.json'),
+  },
+  {
+    // Aproximado: fica fora do conjunto GTO, que só aceita soluções validadas.
+    id: 'mtt-9max-20bb-aproximado',
+    name: 'MTT 9-Max 20 BB (aproximado)',
+    editsKey: 'edits-9max-20bb',
+    load: () => import('../data/solver/9max-20bb.json'),
+  },
+  {
+    id: DEMO_ID,
+    name: 'MTT 6-Max (exemplo)',
+    editsKey: DEMO_EDITS_KEY,
+    load: () => import('../data/demo/demo-range-set.json'),
+  },
 ]
-export const getDefaultSet = (): RangeSet => pushFoldSet
-export const getBuiltInSets = (): RangeSet[] => getBuiltIn().map(({ set }) => set)
-const findBuiltIn = (id: string) => getBuiltIn().find(({ set }) => set.id === id)
-export const isBuiltIn = (id: string): boolean => findBuiltIn(id) !== undefined
+
+const loaded = new Map<string, RangeSet>([[defaultSet.id, defaultSet]])
+
+const getEditsKey = (id: string): string | undefined => {
+  if (id === defaultSet.id) return 'edits-pushfold-3max'
+  if (id === getOfficialSet().id) return OFFICIAL_EDITS_KEY
+  return ON_DEMAND.find((item) => item.id === id)?.editsKey
+}
+export const isBuiltIn = (id: string): boolean => getEditsKey(id) !== undefined
+
+/** Conjunto do app já carregado nesta visita. */
+const getLoaded = (id: string): RangeSet | undefined => (id === getOfficialSet().id ? getOfficialSet() : loaded.get(id))
+
+/** Conjuntos que vêm com o app, o padrão primeiro. `set` falta enquanto o arquivo não foi carregado. */
+export function listBuiltIn(): { id: string; name: string; set?: RangeSet }[] {
+  const items = [defaultSet, ...ON_DEMAND.slice(0, -1), getOfficialSet(), ...ON_DEMAND.slice(-1)]
+  return items.map(({ id, name }) => ({ id, name, set: getLoaded(id) }))
+}
+
+/** Baixa e valida um conjunto do app, uma vez por visita. Rejeita se o arquivo não puder ser lido. */
+export async function loadBuiltIn(id: string): Promise<RangeSet> {
+  const known = getLoaded(id)
+  if (known) return known
+  const item = ON_DEMAND.find((other) => other.id === id)
+  if (!item) throw new Error(`conjunto ${id} desconhecido`)
+  const set = parseRangeSet((await item.load()).default)
+  if (set.id !== id) throw new Error(`o arquivo é do conjunto ${set.id}`)
+  loaded.set(id, set)
+  return set
+}
 
 export function findRange(set: RangeSet, scenario: Scenario): Range | undefined {
   const key = scenarioKey(getStoredScenario(scenario))
@@ -104,12 +150,13 @@ export interface OpenSet {
   saved: Range[]
 }
 
+/** Um conjunto do app precisa ter sido carregado antes. Se não foi, abre o padrão. */
 export function openSet(id: string): OpenSet {
-  const builtIn = findBuiltIn(id)
+  const builtIn = getLoaded(id)
   const set = builtIn ? undefined : loadSet(id)
   if (set) return { base: { ...set, ranges: [] }, saved: set.ranges }
-  const { set: base, editsKey } = builtIn ?? getBuiltIn()[0]
-  return { base, saved: loadEdits(editsKey) }
+  const base = builtIn ?? defaultSet
+  return { base, saved: loadEdits(getEditsKey(base.id)!) }
 }
 
 /** Aqui não há conjunto oficial: o que foi criado sobre ele vira um conjunto do usuário. */
@@ -125,11 +172,28 @@ function keepVersion2Edits() {
   }
 }
 
+function getActiveId(): string {
+  // Quem já editou o exemplo sem nunca ter trocado de conjunto continua vendo as próprias edições.
+  const initial = loadEdits(DEMO_EDITS_KEY).length > 0 ? DEMO_ID : defaultSet.id
+  return readStored(ACTIVE_KEY, initial, (value) => typeof value === 'string')
+}
+
+/** Carrega o conjunto em uso antes da primeira tela. Nunca rejeita: sem ele, o app abre no padrão e avisa. */
+export async function loadActiveSet(): Promise<void> {
+  const id = getActiveId()
+  if (!isBuiltIn(id)) return
+  await loadBuiltIn(id).catch((error: unknown) => console.warn(`Conjunto ${id} não carregado:`, error))
+}
+
+/** Nome do conjunto em uso, se ele é do app e não pôde ser carregado. */
+export const getMissingActiveSet = (): string | undefined => {
+  const id = getActiveId()
+  return listBuiltIn().find((item) => item.id === id && !item.set)?.name
+}
+
 export function openActiveSet(): OpenSet {
   keepVersion2Edits()
-  // Quem já editou o exemplo sem nunca ter trocado de conjunto continua vendo as próprias edições.
-  const initial = loadEdits(DEMO_EDITS_KEY).length > 0 ? demoSet : getDefaultSet()
-  return openSet(readStored(ACTIVE_KEY, initial.id, (value) => typeof value === 'string'))
+  return openSet(getActiveId())
 }
 
 export const rememberActiveSet = (id: string): boolean => writeStored(ACTIVE_KEY, id)
@@ -139,9 +203,8 @@ export function updateSavedRanges(
   base: RangeSet,
   update: (current: readonly Range[]) => Range[],
 ): Range[] | null {
-  const builtIn = findBuiltIn(base.id)
-  if (builtIn) {
-    const { editsKey } = builtIn
+  const editsKey = getEditsKey(base.id)
+  if (editsKey) {
     const ranges = update(loadEdits(editsKey))
     const edits: RangeSet = { ...base, id: editsKey, name: 'Ranges editados', source: CREATED, ranges }
     return writeStored(editsKey, edits) ? ranges : null

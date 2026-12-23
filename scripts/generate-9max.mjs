@@ -43,7 +43,7 @@ const variants = variantFiles.map(read)
 const { options } = main
 
 const changed = (other) => Object.keys(options).filter((name) => options[name] !== other.options[name])
-const EFFORT = ['sorteios', 'treino', 'rodadas', 'semente']
+const EFFORT = ['sorteios', 'treino', 'rodadas', 'semente', 'partes']
 if (options.semente === seed.options.semente) throw new Error('As duas soluções usaram a mesma semente.')
 if (changed(seed).some((name) => !EFFORT.includes(name))) throw new Error('A segunda solução é de outro jogo.')
 for (const variant of variants) {
@@ -136,7 +136,7 @@ const meta = {
     solution: {
       source: 'Cálculo próprio do projeto',
       solver: 'engine 0.2.0',
-      method: `CFR por amostragem, ${shown(options.rodadas, 0)} milhões de rodadas. No pré-flop, 169 classes de mão, com as cartas de quem desistiu. Frequências publicadas com 0,1% de resolução. Repetido com outra semente: as frequências de jogar diferem em até ${up(noise, 1)} pontos, em média por cenário.`,
+      method: `CFR por amostragem, média de ${options.partes} soluções independentes com ${shown(options.rodadas, 0)} milhões de rodadas cada. No pré-flop, 169 classes de mão, com as cartas de quem desistiu. Frequências publicadas com 0,1% de resolução. Repetido com outra semente: as frequências de jogar diferem em até ${up(noise, 1)} pontos, em média por cenário.`,
       simplified: `Depois do flop, as mãos são agrupadas em ${options.grupos * 3} grupos de força e potencial (${options.grupos * 2} no river), e só há check, aposta de ${options.aposta}% do pote, all-in, call e fold. No máximo ${options.entram} jogadores entram no pote. Contra um raise só existe fold, call ou all-in. Só o SB pode dar limp.`,
       game: 'mtt',
       players: 9,

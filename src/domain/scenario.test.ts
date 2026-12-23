@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SITUATION_ORDER, SITUATIONS } from '../config/situations'
 import { STACK_DEPTHS } from '../config/stacks'
-import { findRange, getDemoSet } from '../services/rangeRepository'
+import { findRange, loadBuiltIn } from '../services/rangeRepository'
 import type { Scenario } from '../types/strategy'
 import {
   findScenarioWithData,
@@ -25,6 +25,8 @@ const ALL: Scenario[] = SITUATION_ORDER.flatMap((situation) =>
     }),
   ),
 )
+
+const demo = await loadBuiltIn('demo-mtt-6max')
 
 describe('cenários', () => {
   it('lista todas as situações', () => {
@@ -74,7 +76,6 @@ describe('cenários', () => {
 })
 
 describe('formato e stacks do conjunto', () => {
-  const demo = getDemoSet()
   const nineMax = { ...demo, format: 'mtt-9max' } as const
 
   it('oferece só as posições do formato', () => {
@@ -97,7 +98,7 @@ describe('formato e stacks do conjunto', () => {
 })
 
 describe('dados de exemplo', () => {
-  const set = getDemoSet()
+  const set = demo
 
   it('cobrem RFI em todas as posições e stacks, com ranges diferentes entre si', () => {
     const ranges = getPositions('rfi', set).flatMap((position) =>

@@ -12,7 +12,7 @@ import type { RangeSet, Scenario } from '../../types/strategy'
 export function NoData({ set }: { set: RangeSet }) {
   const { scenario, changeScenario } = useScenario()
   const game = getGame(set)
-  const answer = game && requestSolution({ game, scenario })
+  const answer = game && requestSolution(set, { game, scenario })
   const available =
     findScenarioWithData(set, scenario.situation) ??
     getSituations(set).reduce<Scenario | undefined>((found, id) => found ?? findScenarioWithData(set, id), undefined)

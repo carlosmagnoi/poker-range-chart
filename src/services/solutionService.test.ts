@@ -12,7 +12,7 @@ const scenario: Scenario = { situation: 'push-fold', position: 'BTN', stack: 10 
 describe('pedido de solução por parâmetros', () => {
   it('encontra cada solução calculada, com as mesmas frequências do conjunto', () => {
     const keys = pushFold.ranges.map((range) => {
-      const answer = requestSolution({ game, scenario: range.scenario })
+      const answer = requestSolution(pushFold, { game, scenario: range.scenario })
       expect(answer).toMatchObject({ status: 'available', range, source: { kind: 'solver' } })
       return answer.key
     })
@@ -30,13 +30,13 @@ describe('pedido de solução por parâmetros', () => {
   ])('não aproxima quando muda: %s', (_, change) => {
     const query = { game: { ...game, ...change }, scenario }
     expect(solutionKey(query)).not.toBe(solutionKey({ game, scenario }))
-    expect(requestSolution(query).status).toBe('unavailable')
+    expect(requestSolution(pushFold, query).status).toBe('unavailable')
   })
 
   it('não aproxima o stack nem inventa dados para o 9-Max', () => {
-    expect(requestSolution({ game, scenario: { ...scenario, stack: 11 } }).status).toBe('unavailable')
+    expect(requestSolution(pushFold, { game, scenario: { ...scenario, stack: 11 } }).status).toBe('unavailable')
     const official = getGame(getOfficialSet())!
-    const answer = requestSolution({ game: official, scenario: { situation: 'rfi', position: 'BTN', stack: 20 } })
+    const answer = requestSolution(getOfficialSet(), { game: official, scenario: { situation: 'rfi', position: 'BTN', stack: 20 } })
     expect(answer).toEqual({
       status: 'unavailable',
       key: 'mtt/9p/chip-ev/big-blind-1/open-2.2/rfi/BTN/20bb',

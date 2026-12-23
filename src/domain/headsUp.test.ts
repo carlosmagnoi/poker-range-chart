@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MAX_EXPLOITABILITY } from '../config/gto'
 import { createEngine } from '../engine/bindings'
-import { findRange, getBuiltInSets } from '../services/rangeRepository'
+import { findRange, loadBuiltIn } from '../services/rangeRepository'
 import type { Card, HandId } from '../types/hand'
 import { getDataStatus } from './dataStatus'
 import { getCombos, MATRIX } from './hands'
 import { getPlayedWeights } from './strategy'
 
-const set = getBuiltInSets().find(({ format }) => format === 'mtt-hu')!
+const set = await loadBuiltIn('mtt-hu-pushfold')
 const solution = set.source.kind === 'solver' ? set.source.solution : undefined
 const engine = await createEngine(readFileSync(new URL('../engine/engine.wasm', import.meta.url)))
 const HANDS = MATRIX.map(({ id }) => id)

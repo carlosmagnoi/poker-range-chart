@@ -16,7 +16,7 @@ src/
   config/       ações, posições, stacks, situações e navegação
   domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação), dataStatus (confiança), officialSet (exigências do conjunto GTO), solutionQuery (identidade de uma solução)
   engine/       motor em WebAssembly, seu worker e a tradução para os tipos do app ([MOTOR.md](MOTOR.md))
-  data/         demo (exemplos) e solver (push/fold 3-Max), em JSON
+  data/         demo (exemplos) e solver (soluções próprias), em JSON
   services/     storage (LocalStorage), rangeRepository (acesso aos ranges), gtoRepository (soluções de `public/gto`), solutionService (solução por parâmetros), engineClient (pedidos ao motor), files (arquivos), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
@@ -62,6 +62,15 @@ A versão 1 continua sendo lida: `MP` vira `UTG+2`, e uma origem `solver` sem fi
 | Dados GTO indisponíveis | Não há range para o cenário. Nada é estimado |
 
 As soluções do conjunto GTO MTT 9-Max ficam em `public/gto`, fora do código: [GTO-9MAX.md](GTO-9MAX.md). São carregadas antes da primeira tela e guardadas pelo PWA. Se um arquivo falhar, ele fica de fora inteiro e o app abre mesmo assim.
+
+A Biblioteca mostra um selo por conjunto: o do seu range menos confiável. "Carregando" aparece só enquanto o arquivo é baixado. O app não resolve jogos no navegador, então nenhum range aparece como "em cálculo".
+
+## Carregamento dos conjuntos
+
+- O conjunto padrão faz parte do app, que abre mesmo se nenhum outro arquivo puder ser lido.
+- Os outros são arquivos separados, baixados por `loadBuiltIn`: o que está em uso, antes da primeira tela; os demais, ao abrir a Biblioteca. Todos passam por `parseRangeSet`.
+- Se o conjunto em uso falhar, o app abre no padrão e avisa. A escolha e as edições continuam guardadas.
+- O PWA guarda todos na instalação: sem internet, qualquer um abre.
 
 ## Matriz 13x13
 

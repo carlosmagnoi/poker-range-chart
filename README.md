@@ -54,7 +54,12 @@ Os ranges salvos pertencem ao endereço onde foram criados. Ao trocar de domíni
 
 ## GitHub Pages
 
-O build usa caminhos relativos e funciona em uma subpasta: basta publicar a pasta `dist/`. A publicação automática não está configurada, e o Pages não aplica os cabeçalhos de segurança de `vercel.json`.
+O build usa caminhos relativos e funciona em uma subpasta: basta publicar a pasta `dist/`. O repositório já traz um fluxo pronto, que só roda quando acionado:
+
+1. Em **Settings > Pages**, escolha **GitHub Actions** como origem.
+2. Em **Actions > GitHub Pages**, clique em **Run workflow**.
+
+O Pages não aplica os cabeçalhos de segurança de `vercel.json`. O endereço é outro, e os ranges salvos na Vercel não aparecem nele.
 
 ## Instalar e usar sem internet
 

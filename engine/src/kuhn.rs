@@ -116,7 +116,7 @@ mod tests {
     use crate::cfr::{Cfr, Method};
     use crate::deviation::measure;
     use crate::game::Tree;
-    use crate::mccfr::{Weighting, normalize, solve};
+    use crate::mccfr::{Weighting, normalize, solve, solve_parts};
     use crate::public::{Listed, to_full};
 
     fn full(game: &Kuhn) -> Tree {
@@ -158,6 +158,24 @@ mod tests {
                     "{players} {weighting:?}: {early} {late}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn juntar_partes_nunca_piora_o_erro_medio() {
+        let game = Kuhn::new(2);
+        let tree = full(&game);
+        let error = |seeds: &[u64]| {
+            let strategy = solve_parts(&game, 2_000, Weighting::Linear, seeds);
+            nash_conv(&tree, &to_full(game.tree(), &tree, &strategy))
+        };
+        let alone = solve(&game, 2_000, Weighting::Linear, 3);
+        assert_eq!(solve_parts(&game, 2_000, Weighting::Linear, &[3]), alone);
+        for first in [0, 10, 20] {
+            let seeds: Vec<u64> = (first..first + 8).collect();
+            let mean = seeds.iter().map(|&seed| error(&[seed])).sum::<f64>() / 8.0;
+            let joined = error(&seeds);
+            assert!(joined <= mean + 1e-9, "{joined} {mean}");
         }
     }
 

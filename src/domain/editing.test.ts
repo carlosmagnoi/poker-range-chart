@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionId, HandStrategy, Scenario } from '../types/strategy'
-import { getDemoSet } from '../services/rangeRepository'
+import { loadBuiltIn } from '../services/rangeRepository'
 import { applyStrategy, EMPTY_CONTENT, getCommonStrategy, getCopySpots, getMissingHands, isCompatible, setFrequency } from './editing'
+
+const demo = await loadBuiltIn('demo-mtt-6max')
 
 const RFI: ActionId[] = ['allin', 'raise', 'limp', 'fold']
 const sum = (strategy: HandStrategy) => Object.values(strategy).reduce((total, value) => total + value, 0)
@@ -51,6 +53,6 @@ describe('edição de mãos', () => {
     const threeBet = applyStrategy(EMPTY_CONTENT, ['AA'], { '3bet': 100 })
     expect(isCompatible(threeBet, { ...base, position: 'SB', versus: 'BB' })).toBe(false)
     expect(getCopySpots(base, threeBet).map(({ position }) => position)).toEqual(['BB'])
-    expect(getCopySpots({ situation: 'rfi', position: 'CO', stack: 50 }, content, getDemoSet())).toHaveLength(5)
+    expect(getCopySpots({ situation: 'rfi', position: 'CO', stack: 50 }, content, demo)).toHaveLength(5)
   })
 })

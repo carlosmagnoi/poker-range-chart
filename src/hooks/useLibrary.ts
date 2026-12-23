@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createSet, duplicateSet, getFileName, importSet, isNameTaken, serializeSet } from '../domain/library'
 import { downloadText, readJsonFile } from '../services/files'
 import {
   deleteSet,
-  getBuiltInSets,
   getDefaultSet,
-  isBuiltIn,
+  listBuiltIn,
+  loadBuiltIn,
   loadLibrary,
   loadSet,
   mergeRanges,
@@ -23,10 +23,18 @@ export interface Notice {
 
 const NOT_SAVED = 'O navegador recusou a gravação. O espaço pode ter acabado ou os dados do site estão bloqueados.'
 
-const readBuiltIn = (): RangeSet[] =>
-  getBuiltInSets().map(({ id }) => {
+/** Conjunto do app na lista. Sem `set`, o arquivo ainda está chegando ou falhou. */
+export interface BuiltInItem {
+  id: string
+  name: string
+  set?: RangeSet
+}
+
+const readBuiltIn = (): BuiltInItem[] =>
+  listBuiltIn().map(({ id, name, set }) => {
+    if (!set) return { id, name }
     const { base, saved } = openSet(id)
-    return mergeRanges(base, saved)
+    return { id, name, set: mergeRanges(base, saved) }
   })
 
 /** Conjuntos salvos e as operações da biblioteca. Toda falha vira um aviso em `notice`. */
@@ -34,8 +42,30 @@ export function useLibrary() {
   const { set: active, dispatch, pending } = useRanges()
   const [library, setLibrary] = useState(loadLibrary)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const sets = [...readBuiltIn(), ...library.sets]
-  const names = sets.map(({ name }) => name)
+  /** Conjuntos do app já baixados ou com falha: cada um que termina redesenha a lista. */
+  const [settled, setSettled] = useState<Readonly<Record<string, 'done' | 'failed'>>>({})
+  const builtIn = readBuiltIn()
+  const names = [...builtIn, ...library.sets].map(({ name }) => name)
+
+  useEffect(() => {
+    let open = true
+    for (const { id, set } of listBuiltIn()) {
+      if (set) continue
+      const finish = (result: 'done' | 'failed') => {
+        if (open) setSettled((current) => ({ ...current, [id]: result }))
+      }
+      loadBuiltIn(id).then(
+        () => finish('done'),
+        (error: unknown) => {
+          console.warn(`Conjunto ${id} não carregado:`, error)
+          finish('failed')
+        },
+      )
+    }
+    return () => {
+      open = false
+    }
+  }, [])
 
   const store = (set: RangeSet, text: string): boolean => {
     const done = saveSet(set)
@@ -50,13 +80,14 @@ export function useLibrary() {
   }
 
   return {
-    sets,
+    builtIn,
+    hasFailed: (id: string) => settled[id] === 'failed',
+    own: library.sets,
     unreadable: library.unreadable,
     activeId: active.id,
     /** Com edições pendentes, trocar de conjunto as perderia. */
     locked: pending > 0,
     notice,
-    isProtected: ({ id }: RangeSet) => isBuiltIn(id),
     /** Mensagem de erro para o formulário, ou null se o nome serve. */
     checkName: (name: string, except?: string): string | null => {
       if (!name.trim()) return 'Dê um nome ao conjunto.'

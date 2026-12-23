@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getDemoSet } from '../services/rangeRepository'
+import { loadBuiltIn } from '../services/rangeRepository'
 import { applyStrategy, asOwnContent } from './editing'
 import { createSet, duplicateSet, getFileName, getFreeName, hasDemoRanges, importSet, serializeSet } from './library'
 import { parseRangeSet } from './rangeSchema'
 
-const demo = getDemoSet()
+const demo = await loadBuiltIn('demo-mtt-6max')
 
 describe('conjuntos', () => {
   it('evita nomes repetidos, sem diferenciar maiúsculas', () => {

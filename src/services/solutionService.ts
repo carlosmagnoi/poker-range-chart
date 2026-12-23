@@ -1,7 +1,7 @@
 import { getGame, gameKey, solutionKey, type SolutionQuery } from '../domain/solutionQuery'
-import type { Range, RangeSource } from '../types/strategy'
+import type { Range, RangeSet, RangeSource } from '../types/strategy'
 import { getOfficialSet, hasOfficialFailure } from './gtoRepository'
-import { findRange, getBuiltInSets } from './rangeRepository'
+import { findRange } from './rangeRepository'
 
 export type SolutionResult =
   | { status: 'available'; key: string; range: Range; source: RangeSource }
@@ -9,15 +9,14 @@ export type SolutionResult =
   | { status: 'unavailable'; key: string; loadFailed: boolean }
 
 /**
- * Procura uma solução calculada pelos parâmetros exatos.
+ * Procura no conjunto uma solução calculada, pelos parâmetros exatos.
  * Sem correspondência completa a resposta é "indisponível", nunca a mais parecida.
  */
-export function requestSolution(query: SolutionQuery): SolutionResult {
+export function requestSolution(set: RangeSet, query: SolutionQuery): SolutionResult {
   const key = solutionKey(query)
   const wanted = gameKey(query.game)
-  for (const set of getBuiltInSets()) {
-    const game = getGame(set)
-    if (!game || gameKey(game) !== wanted) continue
+  const game = getGame(set)
+  if (game && gameKey(game) === wanted) {
     const range = findRange(set, query.scenario)
     const source = range?.source ?? set.source
     if (range && source.kind === 'solver') return { status: 'available', key, range, source }

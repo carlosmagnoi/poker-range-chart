@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getOfficialSet } from '../services/gtoRepository'
-import { findRange, getBuiltInSets } from '../services/rangeRepository'
+import { findRange, loadBuiltIn } from '../services/rangeRepository'
 import { requestSolution } from '../services/solutionService'
 import type { PositionId, Range, RangeSource } from '../types/strategy'
 import { getDataStatus } from './dataStatus'
@@ -10,7 +10,7 @@ import { parseOfficialFile } from './officialSet'
 import { getSpots, scenarioKey } from './scenario'
 import { getGame } from './solutionQuery'
 
-const set = getBuiltInSets().find(({ id }) => id === 'mtt-9max-20bb-aproximado')!
+const set = await loadBuiltIn('mtt-9max-20bb-aproximado')
 const official = getGame(getOfficialSet())!
 const open = (position: PositionId) => findRange(set, { situation: 'rfi', position, stack: 20 })!
 const played = ({ hands }: Range) =>
@@ -50,8 +50,8 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
   it('não entra no conjunto GTO nem responde por ele', () => {
     expect(() => parseOfficialFile(set, '1')).toThrow()
     const scenario = open('BTN').scenario
-    expect(requestSolution({ game: official, scenario }).status).toBe('unavailable')
-    expect(requestSolution({ game: getGame(set)!, scenario }).status).toBe('available')
+    expect(requestSolution(set, { game: official, scenario }).status).toBe('unavailable')
+    expect(requestSolution(set, { game: getGame(set)!, scenario }).status).toBe('available')
   })
 
   it('mantém a lista de simplificações ao exportar e importar', () => {

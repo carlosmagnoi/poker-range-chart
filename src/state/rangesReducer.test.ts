@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { applyStrategy, asOwnContent } from '../domain/editing'
 import { parseRangeSet } from '../domain/rangeSchema'
-import { findRange, getDemoSet, mergeRanges } from '../services/rangeRepository'
+import { findRange, loadBuiltIn, mergeRanges } from '../services/rangeRepository'
 import type { Scenario } from '../types/strategy'
 import { getBaseContent, getDirtyDrafts, getDraft, mergeDrafts, type RangesAction, rangesReducer, type RangesState } from './rangesReducer'
 
-const base = getDemoSet()
+const base = await loadBuiltIn('demo-mtt-6max')
 const initial: RangesState = { base, saved: [], drafts: {}, clipboard: null }
 const UTG: Scenario = { situation: 'rfi', position: 'UTG', stack: 100 }
 const CO: Scenario = { ...UTG, position: 'CO' }

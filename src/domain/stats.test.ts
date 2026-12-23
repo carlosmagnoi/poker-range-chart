@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { getDemoSet } from '../services/rangeRepository'
+import { loadBuiltIn } from '../services/rangeRepository'
 import type { HandStrategy } from '../types/strategy'
 import { formatNumber, formatPercent } from './format'
 import { MATRIX } from './hands'
 import { computeStats, toPercent, TOTAL_COMBOS } from './stats'
+
+const demo = await loadBuiltIn('demo-mtt-6max')
 
 const all = (strategy: HandStrategy) => Object.fromEntries(MATRIX.map(({ id }) => [id, strategy]))
 
@@ -43,7 +45,7 @@ describe('estatísticas', () => {
   })
 
   it('fecha em 1.326 combinações em todos os exemplos', () => {
-    for (const { hands } of getDemoSet().ranges) {
+    for (const { hands } of demo.ranges) {
       const { actions, missing, groups, range } = computeStats(hands)
       expect(actions.reduce((sum, { combos }) => sum + combos, missing.combos)).toBeCloseTo(1326)
       expect(groups.reduce((sum, { combos }) => sum + combos, 0)).toBeCloseTo(range.combos)
