@@ -6,11 +6,11 @@
 
 use std::time::Instant;
 
-use poker_engine::betting::{Action, Betting, Menu, Stage};
+use poker_engine::betting::{Betting, Limp, Menu, Stage};
 use poker_engine::deviation::{Measure, measure};
 use poker_engine::hands::{CLASSES, HandClass};
 use poker_engine::mccfr::{Weighting, solve};
-use poker_engine::multiway::PushFold;
+use poker_engine::multiway::Preflop;
 use poker_engine::public::DealtGame;
 use poker_engine::table::{Ante, BIG_BLIND, Table};
 
@@ -52,12 +52,12 @@ fn compare(rounds: u64, deals: u64) {
             )
         })
         .collect();
-    let solved: Vec<(PushFold, Vec<f64>)> = std::thread::scope(|scope| {
+    let solved: Vec<(Preflop, Vec<f64>)> = std::thread::scope(|scope| {
         let tasks: Vec<_> = lines
             .iter()
             .map(|&(stack, _)| {
                 scope.spawn(move || {
-                    let game = PushFold::new(&table(3, stack)).unwrap();
+                    let game = Preflop::push_fold(&table(3, stack)).unwrap();
                     let strategy = solve(&game, rounds, Weighting::Linear, stack as u64);
                     (game, strategy)
                 })
@@ -85,7 +85,7 @@ fn compare(rounds: u64, deals: u64) {
 }
 
 fn scale(players: usize, rounds: u64, deals: u64) {
-    let game = PushFold::new(&table(players, 10)).unwrap();
+    let game = Preflop::push_fold(&table(players, 10)).unwrap();
     let tree = game.tree();
     println!(
         "{players} jogadores: {} pontos de decisão, {} finais",
@@ -123,25 +123,18 @@ fn scale(players: usize, rounds: u64, deals: u64) {
     );
 }
 
-/// Conta a árvore com raises. Com `most` jogadores já no pote, quem ainda não entrou só pode desistir.
-fn count(betting: &Betting, entered: u32, most: u32, totals: &mut [u64; 4]) {
+/// Tamanho da árvore com raises, sem montar as mãos.
+fn count(betting: &Betting, totals: &mut [u64; 4]) {
     match betting.stage() {
-        Stage::Turn(seat) => {
-            let full = entered >> seat & 1 == 0 && entered.count_ones() >= most;
+        Stage::Turn(_) => {
             let actions = betting.actions();
-            let allowed = if full { &actions[..1] } else { &actions[..] };
-            if allowed.len() > 1 {
+            if actions.len() > 1 {
                 totals[0] += 1;
-                totals[3] += (allowed.len() * CLASSES) as u64;
+                totals[3] += (actions.len() * CLASSES) as u64;
             }
-            for &action in allowed {
-                let entered = if action == Action::Fold {
-                    entered & !(1 << seat)
-                } else {
-                    entered | 1 << seat
-                };
-                count(&betting.after(action), entered, most, totals);
-            }
+            actions
+                .into_iter()
+                .for_each(|action| count(&betting.after(action), totals));
         }
         Stage::Flop => totals[1] += 1,
         _ => totals[2] += 1,
@@ -149,20 +142,29 @@ fn count(betting: &Betting, entered: u32, most: u32, totals: &mut [u64; 4]) {
 }
 
 fn trees(stack: i64) {
-    let menu = Menu {
-        limp: false,
-        raises: vec![2200, 7000, 16000],
-        all_in: true,
-    };
-    for (players, most) in [(3, 3), (6, 6), (9, 2), (9, 3), (9, 4), (9, 9)] {
-        let table = table(players, stack);
+    for (raises, most_in) in [
+        (vec![2200], 3),
+        (vec![2200], 4),
+        (vec![2200, 5000], 3),
+        (vec![2200, 7000, 16000], 3),
+        (vec![2200, 7000, 16000], 4),
+    ] {
+        let menu = Menu {
+            limp: Limp::SmallBlind,
+            raises,
+            all_in: true,
+            most_in,
+            flat_calls: true,
+        };
+        let table = table(9, stack);
         let mut totals = [0; 4];
-        count(&Betting::new(&table, &menu), 0, most, &mut totals);
+        count(&Betting::new(&table, &menu), &mut totals);
         let [choices, flops, ends, size] = totals;
         // Arrependimento e média, 8 bytes cada.
         let memory = (size * 16) as f64 / 1e9;
         println!(
-            "{players} jogadores, até {most} no pote: {choices} decisões, {flops} flops, {ends} finais, {memory:.2} GB"
+            "raises {:?}, até {most_in} no pote: {choices} decisões, {flops} flops, {ends} finais, {memory:.2} GB",
+            menu.raises
         );
     }
 }

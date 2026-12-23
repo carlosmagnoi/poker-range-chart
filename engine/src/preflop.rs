@@ -3,7 +3,7 @@
 //! Só aceita árvores em que toda mão termina em fold ou all-in. O valor de um flop com fichas para
 //! apostar não está implementado, e estimá-lo mudaria o jogo resolvido.
 
-use crate::betting::{Action, Betting, Menu, Stage};
+use crate::betting::{Action, Betting, Limp, Menu, Stage};
 use crate::equity::{BOARDS, class_vs_class};
 use crate::game::{Game, InfoSet, Step, Strategy, Tree};
 use crate::hands::{CLASSES, COMBOS, HandClass};
@@ -135,9 +135,11 @@ pub fn rounded(tree: &Tree, strategy: &Strategy, steps: f64) -> Strategy {
 
 pub fn push_fold_menu() -> Menu {
     Menu {
-        limp: false,
+        limp: Limp::Nobody,
         raises: vec![],
         all_in: true,
+        most_in: 9,
+        flat_calls: true,
     }
 }
 
@@ -160,9 +162,11 @@ mod tests {
     #[test]
     fn recusa_uma_arvore_que_chega_ao_flop() {
         let menu = Menu {
-            limp: false,
+            limp: Limp::Nobody,
             raises: vec![2200],
             all_in: true,
+            most_in: 9,
+            flat_calls: true,
         };
         assert!(HeadsUp::new(&table(20), &menu).is_err_and(|error| error.contains("flop")));
         let (three, menu) = (

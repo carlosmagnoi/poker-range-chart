@@ -11,7 +11,8 @@ export function getDataStatus(range: Pick<Range, 'hands'> | undefined, source: R
   if (!range || Object.keys(range.hands).length === 0) return 'unavailable'
   if (source.kind === 'manual') return 'personal'
   if (source.kind !== 'solver') return source.kind
-  const { checked, exact, method, accuracy, original, exploitability = 0 } = source.solution
+  const { checked, exact, method, simplified, accuracy, original, exploitability = 0 } = source.solution
+  if (simplified) return 'approximate'
   return exploitability <= MAX_EXPLOITABILITY && checked && exact && method && accuracy && original ? 'verified' : 'approximate'
 }
 

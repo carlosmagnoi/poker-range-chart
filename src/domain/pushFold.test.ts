@@ -8,7 +8,7 @@ import { duplicateSet, importSet, serializeSet } from './library'
 import { parseRangeSet } from './rangeSchema'
 import { getPositions, getSituations, getSpots, normalizeScenario } from './scenario'
 
-const [solved, , , demo] = getBuiltInSets()
+const [solved, , , , demo] = getBuiltInSets()
 const hands = (scenario: Scenario) => findRange(solved, scenario)!.hands
 const played = (scenario: Scenario) =>
   MATRIX.reduce((sum, { id, kind }) => sum + (COMBOS_PER_KIND[kind] * (100 - (hands(scenario)[id]?.fold ?? 0))) / 100, 0) / 1326

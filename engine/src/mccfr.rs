@@ -50,12 +50,8 @@ impl<G: DealtGame> Solver<'_, G> {
         let mix = &mut mix[..spot.actions];
         current(&self.regrets[at..at + spot.actions], mix);
         if spot.player != player {
-            let mut left = self.random.fraction();
-            let chosen = mix.iter().position(|p| {
-                left -= p;
-                left < 0.0
-            });
-            return self.walk(next[chosen.unwrap_or(spot.actions - 1)], deal, player, weight);
+            let action = self.random.pick(mix);
+            return self.walk(next[action], deal, player, weight);
         }
         let mut values = [0.0; MAX_ACTIONS];
         for (value, &child) in values.iter_mut().zip(next) {

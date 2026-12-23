@@ -12,7 +12,7 @@
 | Raise inicial | 2,2 BB |
 | Stacks | 100, 50, 30 e 20 BB |
 
-Ficam em `src/config/gto.ts`. Uma solução com valor diferente é recusada.
+Ficam em `src/config/gto.ts`. Uma solução com valor diferente é recusada. O conjunto **MTT 9-Max 20 BB (aproximado)** é outro: resolve um jogo simplificado e não entra aqui.
 
 O primeiro objetivo é RFI: 8 posições em 4 stacks, 32 cenários. O BB não abre o pote.
 

@@ -55,7 +55,7 @@ A versão 1 continua sendo lida: `MP` vira `UTG+2`, e uma origem `solver` sem fi
 | Selo | Quando |
 | --- | --- |
 | Solução validada | Ficha com método, precisão e arquivo original, frequências iguais às da solução e conferida. Se houver exploitability, até 0,0005 BB por mão |
-| Solução aproximada | Atribuído a um solver, mas falta algo acima. Todo arquivo importado pela Biblioteca começa aqui |
+| Solução aproximada | Atribuído a um solver, mas falta algo acima. Todo arquivo importado pela Biblioteca começa aqui. Uma solução com `simplified` na ficha nunca sai daqui |
 | Importado | Veio de um arquivo, sem ficha |
 | Pessoal | Criado ou editado pelo usuário |
 | Exemplo, não é GTO | Dados de demonstração |

@@ -21,6 +21,17 @@ impl Random {
         (((self.next_u64() >> 32) * limit as u64) >> 32) as u32
     }
 
+    /// Índice sorteado conforme os pesos, que somam 1.
+    pub fn pick(&mut self, weights: &[f64]) -> usize {
+        let mut left = self.fraction();
+        let chosen = weights.iter().position(|p| {
+            left -= p;
+            left < 0.0
+        });
+        // A soma pode ficar um arredondamento abaixo de 1.
+        chosen.unwrap_or(weights.len() - 1)
+    }
+
     /// Fração de 0, inclusive, a 1, exclusive.
     pub fn fraction(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64

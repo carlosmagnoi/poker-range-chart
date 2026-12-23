@@ -26,7 +26,7 @@ impl Kuhn {
             paid: vec![false; players],
             turn: 0,
         };
-        let (tree, ends) = PublicTree::build(players, players + 1, start, |state| {
+        let (tree, ends, _) = PublicTree::build(players, players + 1, start, |state| {
             let last = state.bettor.map_or(players, |bettor| bettor + players);
             (state.turn < last).then(|| {
                 let player = state.turn % players;
@@ -106,10 +106,11 @@ impl DealtGame for Kuhn {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::best_response::{expected_values, nash_conv};
+    use crate::best_response::{expected_values, gains, nash_conv};
     use crate::cfr::{Cfr, Method};
+    use crate::deviation::measure;
     use crate::game::Tree;
-    use crate::mccfr::{Weighting, solve};
+    use crate::mccfr::{Weighting, normalize, solve};
     use crate::public::{Listed, to_full};
 
     fn full(game: &Kuhn) -> Tree {
@@ -160,5 +161,32 @@ mod tests {
         let run = |seed| solve(&game, 3_000, Weighting::Linear, seed);
         assert_eq!(run(1), run(1));
         assert_ne!(run(1), run(2));
+    }
+
+    /// Em Kuhn o mesmo jogador pode decidir duas vezes, e a resposta exata é conhecida.
+    #[test]
+    fn a_medida_por_sorteio_reproduz_a_melhor_resposta_exata() {
+        for players in [2, 3] {
+            let game = Kuhn::new(players);
+            let tree = full(&game);
+            // Solução ruim, de propósito, e uma pura, com ações nunca usadas.
+            let mixed = solve(&game, 30, Weighting::Uniform, 1);
+            let pure = mixed.iter().map(|p| p.round()).collect::<Vec<_>>();
+            let pure = normalize(game.tree(), &pure);
+            for strategy in [mixed, pure] {
+                let exact = gains(&tree, &to_full(game.tree(), &tree, &strategy));
+                let measured = measure(&game, &strategy, 1_000_000, 4);
+                for (gain, exact) in measured.gains.iter().zip(&exact) {
+                    assert!(
+                        (gain.low - exact).abs() < 0.01 && (gain.high - exact).abs() < 0.01,
+                        "{gain:?} {exact}"
+                    );
+                }
+                assert!(
+                    exact.iter().any(|&gain| gain > 0.05),
+                    "o teste precisa de um erro visível"
+                );
+            }
+        }
     }
 }

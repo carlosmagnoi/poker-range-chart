@@ -7,11 +7,22 @@ use crate::table::{Chips, Table};
 /// Ações permitidas na árvore. Fold, call e check seguem as regras.
 #[derive(Clone, Debug)]
 pub struct Menu {
-    /// Entrar no pote pagando só o big blind.
-    pub limp: bool,
+    /// Quem pode entrar no pote pagando só o big blind.
+    pub limp: Limp,
     /// Total de cada raise, na ordem em que acontecem. Depois do último, só resta o all-in.
     pub raises: Vec<Chips>,
     pub all_in: bool,
+    /// Com este número de jogadores já no pote, quem ainda não entrou só pode desistir.
+    pub most_in: usize,
+    /// Sem call fora do all-in, ninguém vê o flop com fichas para apostar.
+    pub flat_calls: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Limp {
+    Nobody,
+    SmallBlind,
+    Anyone,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -110,9 +121,27 @@ impl<'a> Betting<'a> {
         };
         let (highest, most) = (self.highest(), self.table.most(seat));
         let mut actions = Vec::new();
+        let entered = (0..self.bets.len())
+            .filter(|&i| self.acted[i] && !self.folded[i])
+            .count();
+        if !self.acted[seat] && entered >= self.menu.most_in && self.bets[seat] < highest {
+            return vec![Action::Fold];
+        }
         if self.bets[seat] < highest {
             actions.push(Action::Fold);
-            if self.raises > 0 || self.menu.limp {
+            let limp = match self.menu.limp {
+                Limp::Nobody => false,
+                Limp::SmallBlind => seat + 2 == self.bets.len(),
+                Limp::Anyone => true,
+            };
+            let closes =
+                highest >= most || (0..self.bets.len()).any(|i| !self.folded[i] && self.is_all_in(i));
+            let allowed = if self.raises == 0 {
+                limp
+            } else {
+                closes || self.menu.flat_calls
+            };
+            if allowed {
                 actions.push(Action::Call);
             }
         } else {
@@ -185,9 +214,11 @@ mod tests {
     #[test]
     fn all_in_ou_fold_tem_os_finais_esperados() {
         let menu = Menu {
-            limp: false,
+            limp: Limp::Nobody,
             raises: vec![],
             all_in: true,
+            most_in: 9,
+            flat_calls: true,
         };
         for players in 2..=9 {
             // Cada assento entra ou não, e o BB não decide se todos desistem: 2ⁿ − 1 finais.
@@ -202,9 +233,11 @@ mod tests {
         // SB: fold, limp, raise 2,2 ou all-in. BB depois do limp: check, raise 2,2 ou all-in.
         // Contra um raise: fold, call ou all-in. Contra all-in: fold ou call.
         let menu = Menu {
-            limp: true,
+            limp: Limp::Anyone,
             raises: vec![2200],
             all_in: true,
+            most_in: 9,
+            flat_calls: true,
         };
         // Contra o raise: fold; call, que chega ao flop; ou all-in, seguido de fold ou call.
         let raise = [2, 1, 1];
@@ -217,9 +250,11 @@ mod tests {
     #[test]
     fn o_bb_nao_age_se_todos_desistem_e_pode_aumentar_o_limp() {
         let menu = Menu {
-            limp: true,
+            limp: Limp::Anyone,
             raises: vec![],
             all_in: true,
+            most_in: 9,
+            flat_calls: true,
         };
         let table = table(3, 10_000);
         let start = Betting::new(&table, &menu);
@@ -238,9 +273,11 @@ mod tests {
     #[test]
     fn um_stack_menor_paga_o_que_tem_e_nao_reabre_a_aposta() {
         let menu = Menu {
-            limp: false,
+            limp: Limp::Nobody,
             raises: vec![2200],
             all_in: true,
+            most_in: 9,
+            flat_calls: true,
         };
         let table = Table {
             stacks: vec![10_000, 3_000, 10_000],
@@ -253,6 +290,48 @@ mod tests {
         assert_eq!(
             (called.bets.clone(), called.stage()),
             (vec![10_000, 3_000, 9_000], Stage::Showdown)
+        );
+    }
+
+    #[test]
+    fn o_cardapio_limita_limp_calls_e_jogadores_no_pote() {
+        let table = table(5, 20_000);
+        let mut menu = Menu {
+            limp: Limp::SmallBlind,
+            raises: vec![2200],
+            all_in: true,
+            most_in: 2,
+            flat_calls: true,
+        };
+        let start = Betting::new(&table, &menu);
+        assert_eq!(
+            start.actions(),
+            [Action::Fold, Action::Raise(2200), Action::AllIn]
+        );
+        let folded = (0..3).fold(start.clone(), |betting, _| betting.after(Action::Fold));
+        assert!(folded.actions().contains(&Action::Call), "o SB pode dar limp");
+        // Dois no pote: os blinds só podem desistir, mas quem abriu continua decidindo.
+        let full = start.after(Action::Raise(2200)).after(Action::AllIn);
+        let last = (0..3).fold(full, |betting, _| {
+            assert_eq!(betting.actions(), [Action::Fold]);
+            betting.after(Action::Fold)
+        });
+        assert_eq!(
+            (last.stage(), last.actions()),
+            (Stage::Turn(0), vec![Action::Fold, Action::Call])
+        );
+        assert_eq!(last.after(Action::Call).stage(), Stage::Showdown);
+
+        menu.flat_calls = false;
+        let raised = Betting::new(&table, &menu).after(Action::Raise(2200));
+        assert_eq!(raised.actions(), [Action::Fold, Action::AllIn]);
+        assert!(raised.after(Action::AllIn).actions().contains(&Action::Fold));
+        assert!(
+            !raised
+                .after(Action::Fold)
+                .after(Action::Fold)
+                .actions()
+                .contains(&Action::Call)
         );
     }
 }

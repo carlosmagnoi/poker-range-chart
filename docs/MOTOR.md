@@ -14,9 +14,10 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 4. Árvore de decisões e CFR | feita |
 | 5. CFR+ e validação | feita |
 | 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
-| 7 a 9. 9-Max, exportação, otimização | não iniciadas |
+| 7. 9-Max pré-flop | 20 BB, aproximado, só RFI. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
+| 8 e 9. Exportação, otimização | não iniciadas |
 
-**Hoje o motor publica só push/fold de 2 jogadores**, no conjunto MTT Heads-Up Push/Fold. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
+**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI de 9 jogadores a 20 BB, aproximado. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
 ## Módulos
 
@@ -30,7 +31,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `random` | Sorteio determinístico: a mesma semente repete o resultado |
 | `runouts` | Em quantos dos 2.118.760 bordos cada mão termina em cada jogo. Contagem exata |
 | `table` | Stacks, blinds, ante (nenhum, do BB ou por jogador) e divisão do pote em principal e laterais |
-| `betting` | Apostas pré-flop de 2 a 9 jogadores, com limp, raises e all-in configuráveis |
+| `betting` | Apostas pré-flop de 2 a 9 jogadores, com limp, raises, all-in, calls e jogadores no pote configuráveis |
 | `game` | Árvore de um jogo qualquer, com sorteios, decisões e conjuntos de informação |
 | `cfr` | CFR original e CFR+, com estratégia média |
 | `best_response` | Ganho de cada jogador ao mudar sozinho, NashConv e valor do jogo |
@@ -40,7 +41,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `mccfr` | CFR por amostragem, para 2 a 9 jogadores |
 | `deviation` | Ganho de cada jogador ao mudar sozinho, medido por sorteio |
 | `kuhn` | Kuhn com qualquer número de jogadores, para conferir o CFR por amostragem |
-| `multiway` | All-in ou fold de 2 a 9 jogadores |
+| `multiway` | Pré-flop de 2 a 9 jogadores. Se há flop, supõe que ninguém aposta mais |
 | `wasm` | Funções que o app chama |
 
 A média por classe usa o peso de cada combinação. Uma classe toda bloqueada fica sem valor, e não com zero.

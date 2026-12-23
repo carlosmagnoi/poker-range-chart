@@ -1,6 +1,9 @@
-//! All-in ou fold com 2 a 9 jogadores, incluindo potes laterais e as cartas de quem desistiu.
+//! Pré-flop com 2 a 9 jogadores, incluindo potes laterais e as cartas de quem desistiu.
+//!
+//! **Hipótese:** quando a mão chega ao flop com fichas para apostar, ninguém aposta mais, e o pote é
+//! decidido no river. No push/fold isso nunca acontece e o jogo é resolvido como é.
 
-use crate::betting::{Betting, Stage};
+use crate::betting::{Action, Betting, Menu, Stage};
 use crate::cards::{Card, CardSet};
 use crate::evaluator::{Strength, evaluate};
 use crate::hands::{CLASSES, Combo};
@@ -16,9 +19,27 @@ struct Ending {
     pots: Vec<(f64, u16)>,
 }
 
-pub struct PushFold {
+/// O que aconteceu antes de uma decisão e o que se pode fazer. Inclui os folds obrigatórios.
+pub struct Choice {
+    pub history: Vec<(usize, Action)>,
+    pub actions: Vec<Action>,
+}
+
+pub struct Preflop {
     tree: PublicTree,
     endings: Vec<Ending>,
+    /// Na ordem de `tree.spots`.
+    pub choices: Vec<Choice>,
+    /// Finais em que ainda havia fichas para apostar no flop.
+    pub flops: usize,
+}
+
+/// Uma só ação possível não é decisão.
+fn skip_forced(mut betting: Betting) -> Betting {
+    while let [only] = betting.actions()[..] {
+        betting = betting.after(only);
+    }
+    betting
 }
 
 pub struct Deal {
@@ -26,27 +47,34 @@ pub struct Deal {
     strengths: [Strength; MAX_PLAYERS],
 }
 
-impl PushFold {
-    pub fn new(table: &Table) -> Result<Self, String> {
-        table.check()?;
-        let menu = push_fold_menu();
-        let (tree, ends) =
-            PublicTree::build(table.players(), CLASSES, Betting::new(table, &menu), |betting| {
-                let Stage::Turn(player) = betting.stage() else {
-                    return None;
-                };
-                Some((
-                    player,
-                    betting
-                        .actions()
-                        .into_iter()
-                        .map(|action| betting.after(action))
-                        .collect(),
-                ))
-            });
-        if ends.iter().any(|betting| betting.stage() == Stage::Flop) {
+impl Preflop {
+    /// All-in ou fold.
+    pub fn push_fold(table: &Table) -> Result<Self, String> {
+        let game = Self::new(table, &push_fold_menu())?;
+        if game.flops > 0 {
             return Err("com estes stacks alguém paga e ainda tem fichas para o flop".into());
         }
+        Ok(game)
+    }
+
+    pub fn new(table: &Table, menu: &Menu) -> Result<Self, String> {
+        table.check()?;
+        let start = skip_forced(Betting::new(table, menu));
+        let (tree, ends, choices) = PublicTree::build(table.players(), CLASSES, start, |betting| {
+            let Stage::Turn(player) = betting.stage() else {
+                return None;
+            };
+            let after = |action| skip_forced(betting.after(action));
+            Some((player, betting.actions().into_iter().map(after).collect()))
+        });
+        let flops = ends
+            .iter()
+            .filter(|betting| betting.stage() == Stage::Flop)
+            .count();
+        let choices = choices.iter().map(|betting| Choice {
+            history: betting.history.clone(),
+            actions: betting.actions(),
+        });
         let endings = ends.iter().map(|betting| {
             let mut paid = [0.0; MAX_PLAYERS];
             for (seat, value) in paid.iter_mut().enumerate().take(table.players()) {
@@ -62,14 +90,16 @@ impl PushFold {
                     .collect(),
             }
         });
-        Ok(PushFold {
+        Ok(Preflop {
             endings: endings.collect(),
             tree,
+            choices: choices.collect(),
+            flops,
         })
     }
 }
 
-impl DealtGame for PushFold {
+impl DealtGame for Preflop {
     type Deal = Deal;
 
     fn tree(&self) -> &PublicTree {
@@ -125,6 +155,7 @@ impl DealtGame for PushFold {
 mod tests {
     use super::*;
     use crate::best_response::{expected_values, gains};
+    use crate::betting::Limp;
     use crate::cfr::{Cfr, Method};
     use crate::deviation::measure;
     use crate::game::{Strategy, Tree};
@@ -146,12 +177,11 @@ mod tests {
         for players in 2..=9 {
             // Stacks diferentes criam potes laterais. Decrescentes, para que todo call seja all-in.
             let stacks = (0..players as i64).map(|i| 4000 + 1500 * i).rev().collect();
-            let game = PushFold::new(&Table {
+            let game = Preflop::push_fold(&Table {
                 stacks,
                 ..table(players, 10)
             })
             .unwrap();
-            assert!(game.tree().decides_once());
             for _ in 0..20 {
                 let deal = game.deal(&mut random);
                 for end in 0..game.tree().ends {
@@ -165,7 +195,7 @@ mod tests {
     fn recusa_mesas_em_que_sobram_fichas_para_o_flop() {
         let stacks = vec![4000, 9000, 9000];
         assert!(
-            PushFold::new(&Table {
+            Preflop::push_fold(&Table {
                 stacks,
                 ..table(3, 10)
             })
@@ -179,7 +209,7 @@ mod tests {
         let (table, menu) = (table(2, 10), push_fold_menu());
         let (heads_up, game) = (
             HeadsUp::new(&table, &menu).unwrap(),
-            PushFold::new(&table).unwrap(),
+            Preflop::push_fold(&table).unwrap(),
         );
         let tree = Tree::build(&heads_up);
         let mut cfr = Cfr::new(&tree, Method::Plus);
@@ -219,10 +249,44 @@ mod tests {
 
     #[test]
     fn o_erro_cai_com_tres_jogadores() {
-        let game = PushFold::new(&table(3, 8)).unwrap();
+        let game = Preflop::push_fold(&table(3, 8)).unwrap();
         let worst =
             |rounds| measure(&game, &solve(&game, rounds, Weighting::Linear, 1), 2_000_000, 9).worst();
         let (early, late) = (worst(10_000), worst(1_000_000));
         assert!(late < early / 3.0 && late < 0.03, "{early} {late}");
+    }
+
+    #[test]
+    fn com_raise_ha_flop_o_pote_fecha_e_o_erro_cai() {
+        let menu = |flat_calls| Menu {
+            limp: Limp::SmallBlind,
+            raises: vec![2200],
+            all_in: true,
+            most_in: 3,
+            flat_calls,
+        };
+        let table = table(4, 20);
+        let game = Preflop::new(&table, &menu(true)).unwrap();
+        assert!(game.flops > 0);
+        let limpless = Menu {
+            limp: Limp::Nobody,
+            ..menu(false)
+        };
+        assert_eq!(Preflop::new(&table, &limpless).unwrap().flops, 0);
+        assert!(
+            game.tree().spots.iter().any(|spot| spot.previous.is_some()),
+            "alguém decide duas vezes"
+        );
+        let mut random = Random::new(8);
+        for _ in 0..50 {
+            let deal = game.deal(&mut random);
+            for end in 0..game.tree().ends {
+                assert!(game.payoffs(&deal, end).iter().sum::<f64>().abs() < 1e-9);
+            }
+        }
+        let worst =
+            |rounds| measure(&game, &solve(&game, rounds, Weighting::Linear, 1), 1_500_000, 9).worst();
+        let (early, late) = (worst(10_000), worst(600_000));
+        assert!(late < early / 3.0, "{early} {late}");
     }
 }

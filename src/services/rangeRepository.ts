@@ -1,5 +1,6 @@
 import demoJson from '../data/demo/demo-range-set.json'
 import pushFoldJson from '../data/solver/pushfold-3max.json'
+import nineMaxJson from '../data/solver/9max-20bb.json'
 import headsUpJson from '../data/solver/pushfold-hu.json'
 import { CREATED } from '../domain/editing'
 import { createSet } from '../domain/library'
@@ -23,9 +24,12 @@ const DEMO_EDITS_KEY = 'saved-ranges'
 /** Conjuntos que vêm com o app, o padrão primeiro. As edições ficam à parte, para que eles nunca mudem. */
 const pushFoldSet = parseRangeSet(pushFoldJson)
 const headsUpSet = parseRangeSet(headsUpJson)
+const nineMaxSet = parseRangeSet(nineMaxJson)
 const getBuiltIn = (): { set: RangeSet; editsKey: string }[] => [
   { set: pushFoldSet, editsKey: 'edits-pushfold-3max' },
   { set: headsUpSet, editsKey: 'edits-pushfold-hu' },
+  // Aproximado: fica fora do conjunto GTO, que só aceita soluções validadas.
+  { set: nineMaxSet, editsKey: 'edits-9max-20bb' },
   { set: getOfficialSet(), editsKey: 'edits-gto-9max' },
   { set: demoSet, editsKey: DEMO_EDITS_KEY },
 ]

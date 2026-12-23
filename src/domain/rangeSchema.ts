@@ -133,12 +133,13 @@ function parseSolution(value: unknown, path: string): Solution {
   // Fichas antigas traziam uma só profundidade, em "stack".
   const stacks = raw.stacks ?? [raw.stack]
   if (!Array.isArray(stacks) || stacks.length === 0) fail(`${path}.stacks`, 'esperada uma lista')
-  const optional = (key: 'method' | 'accuracy' | 'version') =>
+  const optional = (key: 'method' | 'simplified' | 'accuracy' | 'version') =>
     raw[key] === undefined ? {} : { [key]: asText(raw[key], `${path}.${key}`) }
   return {
     source: asText(raw.source, `${path}.source`),
     solver: asText(raw.solver, `${path}.solver`),
     ...optional('method'),
+    ...optional('simplified'),
     game: asOneOf<Solution['game']>(raw.game, ['mtt', 'cash'], `${path}.game`),
     players: asNumber(raw.players, `${path}.players`, 2),
     stacks: stacks.map((stack) => asNumber(stack, `${path}.stacks`, 1)),

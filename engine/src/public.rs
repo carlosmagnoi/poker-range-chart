@@ -24,6 +24,8 @@ pub struct Spot {
     pub actions: usize,
     /// Onde começam as frequências deste ponto: `at + mão * ações + ação`.
     pub at: usize,
+    /// Decisão anterior do mesmo jogador e a ação que ele escolheu.
+    pub previous: Option<(usize, usize)>,
 }
 
 /// Cada nó vem antes dos seus filhos.
@@ -38,22 +40,24 @@ pub struct PublicTree {
 
 impl PublicTree {
     /// `step` devolve o jogador da vez e a continuação de cada ação, ou `None` no fim.
+    /// Devolve a árvore e a situação em cada final e em cada decisão, na ordem dela.
     pub fn build<S>(
         players: usize,
         hands: usize,
         start: S,
         step: impl Fn(&S) -> Option<(usize, Vec<S>)>,
-    ) -> (Self, Vec<S>) {
+    ) -> (Self, Vec<S>, Vec<S>) {
         fn add<S>(
             tree: &mut PublicTree,
-            ends: &mut Vec<S>,
+            states: &mut [Vec<S>; 2],
             state: S,
+            last: [Option<(usize, usize)>; MAX_PLAYERS],
             step: &impl Fn(&S) -> Option<(usize, Vec<S>)>,
         ) -> usize {
             let id = tree.nodes.len();
             let Some((player, next)) = step(&state) else {
-                tree.nodes.push(PublicNode::End(ends.len()));
-                ends.push(state);
+                tree.nodes.push(PublicNode::End(states[0].len()));
+                states[0].push(state);
                 return id;
             };
             let spot = tree.spots.len();
@@ -61,11 +65,18 @@ impl PublicTree {
                 player,
                 actions: next.len(),
                 at: tree.size(),
+                previous: last[player],
             });
+            states[1].push(state);
             tree.nodes.push(PublicNode::Choice { spot, next: vec![] });
             let next = next
                 .into_iter()
-                .map(|state| add(tree, ends, state, step))
+                .enumerate()
+                .map(|(action, state)| {
+                    let mut last = last;
+                    last[player] = Some((spot, action));
+                    add(tree, states, state, last, step)
+                })
                 .collect();
             tree.nodes[id] = PublicNode::Choice { spot, next };
             id
@@ -78,10 +89,11 @@ impl PublicTree {
             spots: vec![],
             ends: 0,
         };
-        let mut ends = Vec::new();
-        add(&mut tree, &mut ends, start, &step);
+        let mut states = [vec![], vec![]];
+        add(&mut tree, &mut states, start, [None; MAX_PLAYERS], &step);
+        let [ends, choices] = states;
         tree.ends = ends.len();
-        (tree, ends)
+        (tree, ends, choices)
     }
 
     /// Total de frequências de uma estratégia.
@@ -89,18 +101,6 @@ impl PublicTree {
         self.spots
             .last()
             .map_or(0, |spot| spot.at + spot.actions * self.hands)
-    }
-
-    /// Verdadeiro se nenhum jogador decide duas vezes na mesma mão.
-    pub fn decides_once(&self) -> bool {
-        fn walk(tree: &PublicTree, node: usize, acted: u32) -> bool {
-            let PublicNode::Choice { spot, next } = &tree.nodes[node] else {
-                return true;
-            };
-            let player = 1 << tree.spots[*spot].player;
-            acted & player == 0 && next.iter().all(|&child| walk(tree, child, acted | player))
-        }
-        walk(self, 0, 0)
     }
 }
 

@@ -35,6 +35,8 @@ export interface Solution {
   solver: string
   /** Como a solução foi obtida, incluindo o que o solver simplifica. */
   method?: string
+  /** O que o jogo resolvido deixa de fora do jogo real. Com isto, a solução nunca passa de aproximada. */
+  simplified?: string
   game: 'mtt' | 'cash'
   players: number
   /** Profundidades efetivas resolvidas, em big blinds. */

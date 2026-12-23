@@ -10,12 +10,13 @@ Consulta e estudo de ranges pré-flop para Texas Hold'em MTT. React, TypeScript 
 - Estatísticas sobre as 1.326 combinações.
 - Instalável e disponível sem internet.
 
-O app traz quatro conjuntos e abre no primeiro:
+O app traz cinco conjuntos e abre no primeiro:
 
 | Conjunto | O que é |
 | --- | --- |
 | MTT 3-Max Push/Fold | Equilíbrio calculado de all-in ou fold, de 3 a 15 BB, em Chip EV. [Como foi feito e conferido](docs/PUSHFOLD.md) |
 | MTT Heads-Up Push/Fold | All-in ou fold com 2 jogadores, de 3 a 15 BB, resolvido e validado pelo motor do app. [Como foi feito](docs/MOTOR.md#pushfold-de-2-jogadores) |
+| MTT 9-Max 20 BB (aproximado) | Quem abre o pote com 9 jogadores e 20 BB. O pós-flop é simplificado, e isso muda muito os ranges: estudo preliminar, não referência de jogo. [Método e limites](docs/MULTIAGENTE.md#9-max-a-20-bb) |
 | GTO MTT 9-Max | Soluções de solver em Chip EV, com raise de 2,2 BB e ante de 1 BB. **Ainda sem nenhuma solução publicada.** [Requisitos e formato](docs/GTO-9MAX.md) |
 | MTT 6-Max (exemplo) | Valores gerados por fórmula. Não são GTO nem recomendação de jogo |
 

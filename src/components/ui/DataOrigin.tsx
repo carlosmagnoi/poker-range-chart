@@ -4,12 +4,13 @@ import type { Range, RangeSource, Solution, TableFormat } from '../../types/stra
 
 type Available = Exclude<DataStatus, 'unavailable'>
 
-const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string }> = {
+const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string; simplifiedNote?: string }> = {
   verified: { icon: ShieldCheck, label: 'Solução validada' },
   approximate: {
     icon: CircleAlert,
     label: 'Solução aproximada',
     note: 'Veio de um solver, mas ainda não passou por todas as verificações.',
+    simplifiedNote: 'O jogo resolvido é uma simplificação. Não é GTO.',
   },
   imported: { icon: FileInput, label: 'Importado', note: 'Origem não verificada.' },
   personal: { icon: UserPen, label: 'Pessoal', note: 'Não é uma solução GTO.' },
@@ -25,6 +26,7 @@ function describeSolution(solution: Solution, stack: number): [string, string | 
     ['Fonte', solution.source],
     ['Solver', solution.solver],
     ['Método', solution.method],
+    ...(solution.simplified ? [['Simplificações', solution.simplified] as [string, string]] : []),
     ['Formato', `${solution.game === 'mtt' ? 'MTT' : 'Cash game'}, ${solution.players} jogadores`],
     ['Stack', `${decimal(stack)} BB efetivos`],
     ['Ante', ante.type === 'none' ? 'Sem ante' : `${decimal(ante.amount)} BB ${PAYER[ante.type]}`],
@@ -64,11 +66,12 @@ interface Props {
 export function DataOrigin({ range, source, format, showTag = true }: Props) {
   const status = getDataStatus(range, source)
   if (status === 'unavailable') return null
-  const { note } = STATUS[status]
+  const { note, simplifiedNote } = STATUS[status]
+  const simplified = source.kind === 'solver' && source.solution.simplified !== undefined
   return (
     <section className="data-origin" aria-label="Origem dos dados">
       {showTag && <StatusTag status={status} />}
-      {note && <p>{note}</p>}
+      {note && <p>{simplified ? simplifiedNote : note}</p>}
       <p>
         <strong>{source.label}</strong>
         {source.note && <span>{source.note}</span>}
