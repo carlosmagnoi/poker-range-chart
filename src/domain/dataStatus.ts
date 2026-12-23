@@ -1,3 +1,4 @@
+import { MAX_EXPLOITABILITY } from '../config/gto'
 import { FORMATS } from '../config/formats'
 import type { HandId } from '../types/hand'
 import type { Range, RangeSource, TableFormat } from '../types/strategy'
@@ -10,8 +11,8 @@ export function getDataStatus(range: Pick<Range, 'hands'> | undefined, source: R
   if (!range || Object.keys(range.hands).length === 0) return 'unavailable'
   if (source.kind === 'manual') return 'personal'
   if (source.kind !== 'solver') return source.kind
-  const { checked, exact, method, accuracy, original } = source.solution
-  return checked && exact && method && accuracy && original ? 'verified' : 'approximate'
+  const { checked, exact, method, accuracy, original, exploitability = 0 } = source.solution
+  return exploitability <= MAX_EXPLOITABILITY && checked && exact && method && accuracy && original ? 'verified' : 'approximate'
 }
 
 export interface Check {

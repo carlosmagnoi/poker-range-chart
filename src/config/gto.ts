@@ -1,5 +1,8 @@
 import type { StackDepth } from '../types/strategy'
 
+/** Acima disto, em big blinds por mão, uma solução de 2 jogadores continua aproximada. */
+export const MAX_EXPLOITABILITY = 0.0005
+
 /** Parâmetros do conjunto oficial. Uma solução com qualquer valor diferente não entra. */
 export const GTO_SPEC = {
   id: 'gto-9max-chipev',

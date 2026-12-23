@@ -9,14 +9,14 @@ const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string
   approximate: {
     icon: CircleAlert,
     label: 'Aproximado',
-    note: 'Atribuído a um solver, mas ainda não conferido com o original ou sem método e precisão.',
+    note: 'Veio de um solver, mas ainda não passou por todas as verificações.',
   },
   imported: { icon: FileInput, label: 'Importado', note: 'Origem não verificada.' },
   personal: { icon: UserPen, label: 'Pessoal', note: 'Não é uma solução GTO.' },
   demo: { icon: FlaskConical, label: 'Exemplo, não é GTO' },
 }
 
-const decimal = (value: number) => value.toLocaleString('pt-BR')
+const decimal = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 6 })
 const PAYER = { 'big-blind': 'pago pelo BB', 'per-player': 'por jogador' }
 
 function describeSolution(solution: Solution, stack: number): [string, string | undefined][] {
@@ -31,6 +31,9 @@ function describeSolution(solution: Solution, stack: number): [string, string | 
     ['Raises', solution.raiseSizes],
     ['Modelo', solution.model === 'icm' ? 'ICM' : 'Chip EV'],
     ['Precisão', solution.accuracy],
+    ...(solution.exploitability === undefined
+      ? []
+      : [['Exploitability', `${decimal(solution.exploitability)} BB por mão`] as [string, string]]),
     ['Frequências', solution.exact ? 'como na solução' : 'arredondadas'],
     ['Data', solution.solvedAt.split('-').reverse().join('/')],
     ['Versão', solution.version],

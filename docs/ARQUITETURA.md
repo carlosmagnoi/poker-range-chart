@@ -54,7 +54,7 @@ A versão 1 continua sendo lida: `MP` vira `UTG+2`, e uma origem `solver` sem fi
 
 | Selo | Quando |
 | --- | --- |
-| Solução de solver | Ficha com método, precisão e arquivo original, frequências iguais às da solução e conferida |
+| Solução de solver | Ficha com método, precisão e arquivo original, frequências iguais às da solução e conferida. Se houver exploitability, até 0,0005 BB por mão |
 | Aproximado | Atribuído a um solver, mas falta algo acima. Todo arquivo importado pela Biblioteca começa aqui |
 | Importado | Veio de um arquivo, sem ficha |
 | Pessoal | Criado ou editado pelo usuário |
@@ -155,11 +155,12 @@ exemplo original (somente leitura)  →  range salvo  →  rascunho
 
 | Formato | Posições |
 | --- | --- |
+| MTT Heads-Up | SB, BB |
 | MTT 3-Max | BTN, SB, BB |
 | MTT 6-Max | UTG, HJ, CO, BTN, SB, BB |
 | MTT 9-Max, Sit and Go, Personalizado | as anteriores, mais UTG+1, MP e LJ |
 
-- Os conjuntos que vêm com o app são protegidos: não podem ser renomeados nem excluídos. As edições sobre eles ficam à parte, em `saved-ranges` (exemplo) `edits-pushfold-3max` e `edits-gto-9max`.
+- Os conjuntos que vêm com o app são protegidos: não podem ser renomeados nem excluídos. As edições sobre eles ficam à parte, em `saved-ranges` (exemplo), `edits-pushfold-3max`, `edits-pushfold-hu` e `edits-gto-9max`.
 - Um range calculado deixa de ser `solver` quando é editado, e vira `imported` quando vem de um arquivo.
 - Cada conjunto do usuário ocupa uma chave própria (`set:<id>`), relida antes de cada gravação.
 - Um conjunto ilegível é ignorado com aviso, e seus dados não são apagados.

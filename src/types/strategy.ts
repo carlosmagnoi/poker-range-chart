@@ -50,6 +50,8 @@ export interface Solution {
   license: string
   /** Precisão informada pelo solver, com a unidade dele. */
   accuracy?: string
+  /** Quanto, em média, um adversário perfeito ganharia contra a solução, em big blinds por mão. Só com 2 jogadores. */
+  exploitability?: number
   /** false quando as frequências diferem das da solução, por arredondamento ou agrupamento. */
   exact: boolean
   /** Arquivo gerado pelo solver, para conferência. */
@@ -81,7 +83,7 @@ export interface Range {
 /** Parte editável de um range, sempre com a origem definida. Os tamanhos só valem para o original. */
 export type RangeContent = Required<Pick<Range, 'hands' | 'source'>>
 
-export type TableFormat = 'mtt-3max' | 'mtt-6max' | 'mtt-9max' | 'sng' | 'custom'
+export type TableFormat = 'mtt-hu' | 'mtt-3max' | 'mtt-6max' | 'mtt-9max' | 'sng' | 'custom'
 
 /** Conjunto de ranges: unidade da biblioteca e do arquivo JSON. */
 export interface RangeSet {

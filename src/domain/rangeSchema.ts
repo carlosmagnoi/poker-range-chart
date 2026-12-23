@@ -150,6 +150,9 @@ function parseSolution(value: unknown, path: string): Solution {
     raiseSizes: asText(raw.raiseSizes, `${path}.raiseSizes`),
     model: asOneOf<Solution['model']>(raw.model, ['chip-ev', 'icm'], `${path}.model`),
     ...optional('accuracy'),
+    ...(raw.exploitability === undefined
+      ? {}
+      : { exploitability: asNumber(raw.exploitability, `${path}.exploitability`, 0) }),
     exact: raw.exact,
     solvedAt,
     license: asText(raw.license, `${path}.license`),
