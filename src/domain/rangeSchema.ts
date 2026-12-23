@@ -146,6 +146,7 @@ function parseSolution(value: unknown, path: string): Solution {
       type: asOneOf<Solution['ante']['type']>(ante.type, ['none', 'big-blind', 'per-player'], `${path}.ante.type`),
       amount: asNumber(ante.amount, `${path}.ante.amount`, 0),
     },
+    ...(raw.open === undefined ? {} : { open: asNumber(raw.open, `${path}.open`, 1) }),
     raiseSizes: asText(raw.raiseSizes, `${path}.raiseSizes`),
     model: asOneOf<Solution['model']>(raw.model, ['chip-ev', 'icm'], `${path}.model`),
     ...optional('accuracy'),

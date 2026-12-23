@@ -38,9 +38,10 @@ export function parseOfficialFile(value: unknown, version: string): Range[] {
     if (set.format !== GTO_SPEC.format) return fail(`formato ${set.format}, esperado ${GTO_SPEC.format}`)
     if (source.kind !== 'solver') return fail('a origem não é um solver')
     if (getDataStatus(range, source) !== 'verified') return fail('faltam método, precisão, arquivo original ou conferência')
-    const { model, ante } = source.solution
+    const { model, ante, open } = source.solution
     if (model !== GTO_SPEC.model) fail('o modelo não é Chip EV')
     if (ante.type !== 'big-blind' || ante.amount !== GTO_SPEC.ante) fail(`o ante não é de ${GTO_SPEC.ante} BB pago pelo BB`)
+    if (open !== GTO_SPEC.open) fail(`o raise inicial da solução não é de ${GTO_SPEC.open} BB`)
     if (!GTO_SPEC.stacks.includes(range.scenario.stack)) fail('stack fora do conjunto')
     if (range.scenario.situation === 'rfi' && range.sizes?.raise !== GTO_SPEC.open) {
       fail(`o raise não é de ${GTO_SPEC.open} BB`)
@@ -51,7 +52,7 @@ export function parseOfficialFile(value: unknown, version: string): Range[] {
 
 export const buildOfficialSet = (ranges: Range[]): RangeSet => ({
   schemaVersion: 2,
-  id: 'gto-9max-chipev',
+  id: GTO_SPEC.id,
   name: 'GTO MTT 9-Max',
   format: GTO_SPEC.format,
   source: { kind: 'imported', label: ranges.length > 0 ? 'Soluções de solver' : 'Nenhuma solução publicada ainda' },

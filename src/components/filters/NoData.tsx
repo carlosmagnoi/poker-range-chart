@@ -3,13 +3,16 @@ import { routeHref } from '../../config/navigation'
 import { SITUATIONS } from '../../config/situations'
 import { findScenarioWithData, getSituations } from '../../domain/scenario'
 import { describeScenario } from '../../domain/describeScenario'
-import { getOfficialSet, hasOfficialFailure } from '../../services/gtoRepository'
+import { describeGame, getGame } from '../../domain/solutionQuery'
+import { requestSolution } from '../../services/solutionService'
 import { useScenario } from '../../state/ScenarioContext'
 import type { RangeSet, Scenario } from '../../types/strategy'
 
 /** Cenário válido sem range: avisa, sem jamais estimar, e oferece um que tenha. */
 export function NoData({ set }: { set: RangeSet }) {
   const { scenario, changeScenario } = useScenario()
+  const game = getGame(set)
+  const answer = game && requestSolution({ game, scenario })
   const available =
     findScenarioWithData(set, scenario.situation) ??
     getSituations(set).reduce<Scenario | undefined>((found, id) => found ?? findScenarioWithData(set, id), undefined)
@@ -23,7 +26,8 @@ export function NoData({ set }: { set: RangeSet }) {
           Dados GTO indisponíveis
         </strong>
         {SITUATIONS[scenario.situation].label}, {describeScenario(scenario)}, não tem range em "{set.name}".
-        {set.id === getOfficialSet().id && hasOfficialFailure() && ' Parte das soluções não pôde ser carregada: recarregue a página.'}
+        {game && ` Jogo: ${describeGame(game)}.`}
+        {answer?.status === 'unavailable' && answer.loadFailed && ' Parte das soluções não pôde ser carregada: recarregue a página.'}
       </p>
       <a className="button-secondary" href={routeHref('range-editor')}>
         Criar range pessoal

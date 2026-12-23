@@ -21,7 +21,7 @@ O primeiro objetivo é RFI: 8 posições em 4 stacks, 32 cenários. O BB não ab
 - Origem `solver` com a ficha completa: fonte, solver, método, precisão, data, licença, nome e SHA-256 do arquivo original.
 - As 169 mãos, com as frequências do solver. Sem arredondar, normalizar ou juntar ações.
 - `exact: true` e `checked: true`, depois de comparar com a tela do solver.
-- `sizes.raise` igual a 2.2 em RFI.
+- `open` igual a 2.2 na ficha e `sizes.raise` igual a 2.2 em RFI.
 - Só os stacks realmente resolvidos. Nunca adaptar uma profundidade a outra.
 - Licença que permita distribuir os dados em um repositório público.
 
@@ -41,6 +41,7 @@ Um arquivo por stack em `public/gto`, no formato JSON dos conjuntos, com a ficha
     "players": 9,
     "stacks": [20],
     "ante": { "type": "big-blind", "amount": 1 },
+    "open": 2.2,
     "raiseSizes": "Todos os tamanhos da árvore",
     "model": "chip-ev",
     "accuracy": "Valor e unidade informados pelo solver",

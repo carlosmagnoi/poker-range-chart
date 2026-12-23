@@ -14,9 +14,10 @@ types, config  →  domain  →  services  →  state, hooks  →  components, p
 src/
   types/        hand.ts (mãos e cartas), strategy.ts (ações, cenário, range, conjunto)
   config/       ações, posições, stacks, situações e navegação
-  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação), dataStatus (confiança), officialSet (exigências do conjunto GTO)
+  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação), dataStatus (confiança), officialSet (exigências do conjunto GTO), solutionQuery (identidade de uma solução)
+  engine/       motor em WebAssembly, seu worker e a tradução para os tipos do app ([MOTOR.md](MOTOR.md))
   data/         demo (exemplos) e solver (push/fold 3-Max), em JSON
-  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), gtoRepository (soluções de `public/gto`), files (arquivos), pwa (instalação e atualização)
+  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), gtoRepository (soluções de `public/gto`), solutionService (solução por parâmetros), engineClient (pedidos ao motor), files (arquivos), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
   components/   layout, filters, editor, library, stats, matrix, hand, ui

@@ -2,6 +2,7 @@ import type { StackDepth } from '../types/strategy'
 
 /** Parâmetros do conjunto oficial. Uma solução com qualquer valor diferente não entra. */
 export const GTO_SPEC = {
+  id: 'gto-9max-chipev',
   format: 'mtt-9max',
   model: 'chip-ev',
   /** Em big blinds, pago pelo BB. */

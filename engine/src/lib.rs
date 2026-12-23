@@ -1,0 +1,9 @@
+//! Motor do Poker Range Chart. Sem dependências externas.
+//!
+//! O mesmo código roda offline e dentro do app, compilado para WebAssembly (`wasm.rs`).
+
+pub mod cards;
+pub mod evaluator;
+pub mod hands;
+pub mod runouts;
+mod wasm;

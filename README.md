@@ -32,6 +32,8 @@ npm run dev
 | `npm run preview` | Serve a versão de produção |
 | `npm test` | Testa a matriz, as combinações, os cenários, a edição, a biblioteca, as estatísticas e a validação dos ranges |
 | `npm run validate:gto` | Confere as soluções de `public/gto` |
+| `npm run engine:test` | Testa o motor de cálculo (requer Rust) |
+| `npm run engine:build` | Recompila o motor para WebAssembly (requer Rust) |
 | `npm run demo` | Regera os ranges de exemplo |
 | `npm run icons` | Regera os ícones a partir de `favicon.svg` (requer Playwright) |
 | `npm run lint` | Verifica o código |
@@ -44,6 +46,10 @@ npm run dev
 Depois disso, cada push em `main` publica uma versão nova, e cada pull request ganha um endereço de teste. Quem já usa o app recebe o aviso de atualização.
 
 Os ranges salvos pertencem ao endereço onde foram criados. Ao trocar de domínio, exporte os conjuntos antes e importe no endereço novo.
+
+## GitHub Pages
+
+O build usa caminhos relativos e funciona em uma subpasta: basta publicar a pasta `dist/`. A publicação automática não está configurada, e o Pages não aplica os cabeçalhos de segurança de `vercel.json`.
 
 ## Instalar e usar sem internet
 
@@ -62,4 +68,4 @@ O app é instalável no Windows, no Android e no iPhone, e abre sem conexão dep
 
 Os ranges salvos ficam só neste navegador. Limpar os dados do site apaga tudo: exporte os conjuntos em JSON pela Biblioteca para ter uma cópia.
 
-Arquitetura, modelos e fases: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Arquitetura e modelos: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Motor de cálculo: [docs/MOTOR.md](docs/MOTOR.md).

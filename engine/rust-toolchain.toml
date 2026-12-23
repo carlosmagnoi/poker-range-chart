@@ -1,0 +1,6 @@
+# Versão fixa: o CI recompila o WebAssembly e exige bytes idênticos aos publicados.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

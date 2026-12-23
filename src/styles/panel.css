@@ -206,3 +206,37 @@
 [data-suit='c'] {
   color: var(--suit-c);
 }
+
+.final-hands {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.final-hands summary {
+  width: fit-content;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.final-hands dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.final-hands dt {
+  color: var(--text-soft);
+}
+
+.final-hands dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.final-hands p {
+  margin-top: 8px;
+  font-size: 13px;
+}

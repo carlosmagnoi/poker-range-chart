@@ -65,7 +65,7 @@ async function registerServiceWorker() {
     if (reloadOnChange) window.location.reload()
   })
   try {
-    watchUpdates(await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }))
+    watchUpdates(await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }))
     await navigator.serviceWorker.ready
     update({ offlineReady: true })
   } catch (error) {

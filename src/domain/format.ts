@@ -14,5 +14,11 @@ export function formatShortFrequency(value: number): string {
   return `${Math.round(value)}%`
 }
 
+/** Parte de uma contagem. Um resultado raro, mas possível, nunca aparece como zero. */
+export function formatShare(count: number, total: number): string {
+  const share = (count / total) * 100
+  return share > 0 && share < 0.01 ? `${share.toLocaleString('pt-BR', { maximumSignificantDigits: 1 })}%` : formatFrequency(share)
+}
+
 /** Tamanho em big blinds, como veio da fonte. */
 export const formatSize = (value: number): string => value.toLocaleString('pt-BR')

@@ -40,6 +40,8 @@ export interface Solution {
   /** Profundidades efetivas resolvidas, em big blinds. */
   stacks: readonly StackDepth[]
   ante: { type: 'none' | 'big-blind' | 'per-player'; /** Em big blinds. */ amount: number }
+  /** Raise inicial, em big blinds. Ausente quando só existe all-in. */
+  open?: number
   /** Tamanhos configurados na árvore, como no solver. */
   raiseSizes: string
   model: 'chip-ev' | 'icm'

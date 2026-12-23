@@ -19,7 +19,7 @@ export function TopBar({ collapsed, onToggle }: Props) {
         <Icon size={18} aria-hidden="true" />
       </button>
       <a className="brand" href={routeHref('dashboard')}>
-        <img src="/favicon.svg" alt="" width="26" height="26" />
+        <img src="favicon.svg" alt="" width="26" height="26" />
         <span>Poker Range Chart</span>
       </a>
       <a className="set-name" href={routeHref('biblioteca')} title={`${set.name}: abrir a biblioteca`}>
