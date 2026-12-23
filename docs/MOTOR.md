@@ -15,10 +15,10 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 5. CFR+ e validação | feita |
 | 6. Pesquisa com vários jogadores | feita, em [MULTIAGENTE.md](MULTIAGENTE.md) |
 | 7. 9-Max pré-flop | 20 BB, aproximado, com pós-flop simplificado. [Resultado](MULTIAGENTE.md#9-max-a-20-bb) |
-| 8. Exportação e integração | em andamento: conjuntos sob demanda e selo por conjunto feitos; defesa do BB em cálculo |
+| 8. Exportação e integração | feito: conjuntos sob demanda, selo por conjunto e defesa do BB a 20 BB |
 | 9. Otimização e testes finais | não iniciada |
 
-**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e parte das respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
+**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e as respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
 ## Módulos
 

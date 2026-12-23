@@ -33,10 +33,19 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
     expect(order[0]).toBeLessThan(20)
   })
 
+  it('publica a defesa do BB contra o raise de cada posição', () => {
+    const versus = (['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN'] as const).map((id) =>
+      played(findRange(set, { situation: 'blind-defense', position: 'BB', stack: 20, versus: id })!),
+    )
+    const all = [...versus, played(findRange(set, { situation: 'sb-vs-bb', position: 'BB', stack: 20, versus: 'SB' })!)]
+    // Quanto mais larga a abertura, mais o BB defende.
+    expect(all).toEqual([...all].sort((a, b) => a - b))
+  })
+
   it('contra um raise há fold: ninguém realiza toda a equity de uma mão ruim', () => {
     const answers = set.ranges.filter(({ scenario }) => scenario.situation !== 'rfi')
     expect(answers.length).toBeGreaterThan(0)
-    for (const range of answers) expect(range.hands['72o']).toEqual({ fold: 100 })
+    for (const range of answers) expect(range.hands['72o']?.fold).toBeGreaterThan(99)
   })
 
   it('nunca passa de aproximado, mesmo com a ficha completa', () => {

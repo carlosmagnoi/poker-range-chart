@@ -89,19 +89,23 @@ const ACTIONS = { raise2200: 'raise', allin: 'allin', call: 'call', fold: 'fold'
 const ranges = []
 const left = []
 let noise = 0
+/** Mão que mais muda entre as sementes. A média por cenário esconde esses casos. */
+let worst = 0
 let shift = 0
 for (const [key, spot] of main.spots) {
   const scenario = toScenario(spot)
   if (!scenario) continue
   const mine = played(spot)
   const other = played(seed.spots.get(key))
-  const spotNoise = average(mine.map((value, i) => Math.abs(value - other[i])))
+  const differences = mine.map((value, i) => Math.abs(value - other[i]))
+  const spotNoise = average(differences)
   const spotShift = Math.max(...variants.map(({ spots }) => Math.abs(average(mine) - average(played(spots.get(key))))))
   if (reached(spot) < MIN_REACHED || spotNoise > MAX_NOISE || spotShift > MAX_SHIFT) {
     left.push(`${key}: ocorre ${reached(spot).toFixed(1)}%, semente ${spotNoise.toFixed(1)}, modelo ${spotShift.toFixed(1)}`)
     continue
   }
   noise = Math.max(noise, spotNoise)
+  worst = Math.max(worst, ...differences)
   shift = Math.max(shift, spotShift)
   const rfi = scenario.situation === 'rfi'
   const name = (action) => (rfi && action === 'call' ? 'limp' : ACTIONS[action])
@@ -132,7 +136,7 @@ const meta = {
   source: {
     kind: 'solver',
     label: 'Calculado pelo motor do app',
-    note: `Aproximação: depois do flop há poucos tamanhos de aposta e as mãos são agrupadas por força. Outros tamanhos e grupos mudam o total de mãos jogadas em até ${up(shift, 1)} ponto percentual. Não foi comparado a um solver externo.`,
+    note: `Aproximação: depois do flop há poucos tamanhos de aposta e as mãos são agrupadas por força. Outros tamanhos e grupos mudam o total de mãos jogadas em até ${up(shift, 1)} pontos percentuais. Em mãos no limite entre jogar e desistir, a frequência é instável: repetindo o cálculo, uma delas mudou ${shown(worst, 0)} pontos. Não foi comparado a um solver externo.`,
     solution: {
       source: 'Cálculo próprio do projeto',
       solver: 'engine 0.2.0',

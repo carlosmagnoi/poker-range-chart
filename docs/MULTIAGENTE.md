@@ -64,14 +64,14 @@ A diferença entre sementes é a média, nas 169 mãos, da frequência de fold d
 
 ## 9-Max a 20 BB
 
-Conjunto **MTT 9-Max 20 BB (aproximado)**: as oito aberturas e 31 respostas a um raise ou all-in.
+Conjunto **MTT 9-Max 20 BB (aproximado)**: as oito aberturas e 40 respostas a um raise ou all-in.
 
 ### O jogo resolvido
 
 - Nove jogadores com 20 BB, ante de 1 BB do BB, open de 2,2 BB ou all-in. Só o SB pode dar limp.
 - Contra um raise: fold, call ou all-in. No máximo 3 jogadores no pote; quem ainda não entrou só pode desistir.
 - **Flop, turn e river com apostas:** check, 50% do pote ou all-in; contra uma aposta, fold, call ou all-in. Uma aposta que passe de dois terços do que resta vira all-in.
-- 38.396 decisões e 100 milhões de rodadas, cerca de 30 minutos em um núcleo.
+- 38.396 decisões. A solução é a média de quatro cálculos independentes, com 150 milhões de rodadas cada: 33 minutos em quatro núcleos.
 
 ### Mãos agrupadas depois do flop
 
@@ -87,7 +87,7 @@ São 20 grupos de força × 3 de potencial no flop e no turn, e 40 de força no 
 | | UTG | HJ | CO | BTN | BB desiste contra UTG | BB desiste contra BTN |
 | --- | --- | --- | --- | --- | --- | --- |
 | Flop sem apostas (versão anterior) | 12,0% | 19,6% | 24,5% | 32,1% | 0% | 0% |
-| **Com apostas (publicada)** | 15,0% | 24,4% | 29,9% | 38,4% | 65% | 38% |
+| **Com apostas (publicada)** | 15,4% | 24,6% | 29,5% | 38,3% | 65% | 37% |
 | Ninguém vê o flop | 16,9% | 27,0% | 30,8% | 43,6% | 86% | 71% |
 
 Sem apostas, qualquer mão realiza toda a sua equity, o BB nunca desiste e o BTN prefere o all-in ao raise. Com apostas, o raise volta a ser a abertura principal.
@@ -98,8 +98,8 @@ Ganho possível de cada posição mudando **só o pré-flop**, em BB por mão, c
 
 | | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB | BB |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Menor estimativa | 0,0020 | 0,0014 | 0,0018 | 0,0022 | 0,0027 | 0,0024 | 0,0027 | 0,0030 | 0,0041 |
-| Maior estimativa | 0,0026 | 0,0026 | 0,0031 | 0,0038 | 0,0051 | 0,0057 | 0,0068 | 0,0092 | 0,0123 |
+| Menor estimativa | 0,0006 | 0,0008 | 0,0008 | 0,0009 | 0,0006 | 0,0010 | 0,0009 | 0,0010 | 0,0016 |
+| Maior estimativa | 0,0014 | 0,0018 | 0,0022 | 0,0027 | 0,0033 | 0,0042 | 0,0053 | 0,0071 | 0,0099 |
 
 **Em todas as ruas:** um adversário aprendeu durante 15 milhões de mãos contra a solução fixa, uma posição por vez, partindo da própria solução. Não conseguiu ganhar em nenhuma. É um teste fraco: ele também erra, e não achar um ganho não prova que não exista. No motor, o mesmo teste acha mais de 0,1 BB, somando os dois lados, contra uma solução pouco treinada de 2 jogadores.
 
@@ -107,14 +107,14 @@ Ganho possível de cada posição mudando **só o pré-flop**, em BB por mão, c
 
 | Aberturas | UTG | HJ | CO | BTN |
 | --- | --- | --- | --- | --- |
-| Publicada | 15,0% | 24,4% | 29,9% | 38,4% |
-| Outra semente | 15,4% | 24,1% | 29,5% | 37,6% |
+| Publicada | 15,4% | 24,6% | 29,5% | 38,3% |
+| Outra semente | 15,3% | 24,7% | 29,7% | 38,6% |
 | Apostas de 33%, 100% e all-in | 14,8% | 24,4% | 29,7% | 37,7% |
 | Metade dos grupos de mãos | 15,2% | 24,4% | 29,7% | 38,4% |
 
 ### O que entra no app
 
-Limites fixados antes da solução final. Um cenário só é publicado se:
+Limites fixados na Fase 7 e mantidos na Fase 8. Um cenário só é publicado se:
 
 - outra semente muda a chance de jogar cada mão em até 4 pontos, em média;
 - outro modelo muda o total de mãos jogadas em até 4 pontos;
@@ -125,11 +125,21 @@ Limites fixados antes da solução final. Um cenário só é publicado se:
 | RFI | 8 | 0 |
 | Fora dos blinds, contra um raise | 21 | 0 |
 | SB contra um raise | 7 | 0 |
-| BB contra um raise | 0 | 8: 4,1 a 7,5 pontos entre sementes |
+| BB contra um raise | 8 | 0 |
 | Contra uma abertura de all-in | 3 | 33: quase sempre porque essa abertura é rara demais |
-| Quem abriu, contra o all-in | 0 | 36: 4,6 a 21 pontos entre sementes |
+| Quem abriu, contra o all-in | 1: SB contra BB | 35: 8,5 a 22 pontos entre sementes |
 
-No BB, o total de mãos defendidas é estável, mas muitas têm EV quase igual entre pagar e desistir, e a frequência de cada uma ainda oscila. Mais rodadas devem resolver.
+**A defesa do BB** ficou de fora na Fase 7. Com seis vezes mais rodadas, passou nos mesmos limites:
+
+| Diferença média entre sementes | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 milhões de rodadas | 4,2 | 4,6 | 5,0 | 7,5 | 6,0 | 5,0 | 4,1 | 5,1 |
+| Quatro vezes 150 milhões | 2,6 | 1,8 | 2,6 | 3,1 | 2,6 | 2,6 | 1,7 | 2,9 |
+| Mãos defendidas pelo BB | 34,9% | 37,5% | 41,4% | 47,4% | 54,8% | 60,7% | 62,6% | 81,5% |
+
+**Esse limite é uma média.** O total defendido muda no máximo 0,7 ponto entre sementes, mas mãos isoladas, na fronteira entre pagar e desistir, mudam muito: J2s contra o LJ e A6o contra o UTG, 54 pontos. No conjunto todo, 328 das 8.112 mãos mudam mais de 10 pontos e 35 mudam mais de 30. O pior caso é A2s do SB contra o all-in do BB, 87 pontos. Nelas, a frequência exata não deve ser levada ao pé da letra.
+
+**Quem abriu, contra o all-in**, não melhorou com mais rodadas. A causa ainda não foi investigada.
 
 ### Limites
 
@@ -160,8 +170,8 @@ cargo run --release --bin research -- arvore 20
 
 # 9-Max: solução, outra semente e duas variantes do modelo
 alias resolver='cargo run --release --bin solve-9max --'
-resolver rodadas=100 sorteios=150 treino=15 > a.json
-resolver rodadas=100 sorteios=30 treino=0 semente=2 > b.json
+resolver rodadas=150 partes=4 semente=11 sorteios=150 treino=15 > a.json
+resolver rodadas=150 partes=4 semente=12 sorteios=20 treino=0 > b.json
 resolver rodadas=60 sorteios=20 treino=0 aposta=33 aposta2=100 > c.json
 resolver rodadas=60 sorteios=20 treino=0 grupos=10 semente=3 > d.json
 node ../scripts/generate-9max.mjs a.json b.json AAAA-MM-DD c.json d.json
