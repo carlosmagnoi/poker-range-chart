@@ -70,4 +70,4 @@ A cada mudança no arquivo, aumente a versão. Ela aparece na ficha, em "Proced�
 
 ## Limite do termo "GTO"
 
-Nenhum solver resolve exatamente uma mesa de 9 com pós-flop: todos simplificam o jogo depois do flop, e pode haver mais de um equilíbrio. Por isso o selo diz "Solução de solver", e o método e a precisão ficam visíveis.
+Nenhum solver resolve exatamente uma mesa de 9 com pós-flop: todos simplificam o jogo depois do flop, e pode haver mais de um equilíbrio. Por isso o selo "Solução validada" se refere ao jogo descrito na ficha, e o método e a precisão ficam visíveis.

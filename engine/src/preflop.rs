@@ -145,7 +145,7 @@ pub fn push_fold_menu() -> Menu {
 mod tests {
     use super::*;
     use crate::best_response::{expected_values, gains, nash_conv};
-    use crate::cfr::Cfr;
+    use crate::cfr::{Cfr, Method};
     use crate::equity::tests::class;
     use crate::table::Ante;
 
@@ -198,7 +198,7 @@ mod tests {
             (tree.sets.len(), tree.len()),
             (2 * CLASSES, 1 + CLASSES * CLASSES * 5)
         );
-        let mut cfr = Cfr::new(&tree);
+        let mut cfr = Cfr::new(&tree, Method::Original);
         cfr.run(50);
         let early = nash_conv(&tree, &cfr.average());
         cfr.run(450);
@@ -216,5 +216,22 @@ mod tests {
             );
         }
         assert!(call[class("72o").index()] < 0.01);
+    }
+
+    #[test]
+    fn os_dois_metodos_chegam_ao_mesmo_jogo() {
+        let (table, menu) = (table(8), push_fold_menu());
+        let tree = Tree::build(&HeadsUp::new(&table, &menu).unwrap());
+        let [(first, one), (second, two)] =
+            [(Method::Original, 600), (Method::Plus, 150)].map(|(method, rounds)| {
+                let mut cfr = Cfr::new(&tree, method);
+                cfr.run(rounds);
+                let average = cfr.average();
+                (nash_conv(&tree, &average), average)
+            });
+        assert!(second < first / 3.0, "{first} {second}");
+        // O valor de um jogo de soma zero é único: as duas soluções só podem diferir pelo próprio erro.
+        let [a, b] = [&one, &two].map(|strategy| expected_values(&tree, strategy)[0]);
+        assert!((a - b).abs() <= first + second, "{a} {b}");
     }
 }

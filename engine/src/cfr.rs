@@ -1,12 +1,21 @@
-//! Counterfactual Regret Minimization (Zinkevich e outros, 2007), na forma original.
+//! Counterfactual Regret Minimization: a forma original (Zinkevich e outros, 2007) e o CFR+ (Tammelin, 2014).
 //!
 //! Com dois jogadores e soma zero, a estratégia média converge para um equilíbrio de Nash.
 //! Fora disso não há essa garantia. Em qualquer caso, só `best_response::nash_conv` diz a que distância se está.
 
 use crate::game::{Node, Strategy, Tree};
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Method {
+    /// Todos os jogadores são atualizados ao mesmo tempo, e todas as rodadas pesam igual na média.
+    Original,
+    /// Arrependimentos nunca ficam negativos, um jogador é atualizado por vez, e a rodada `t` pesa `t` na média.
+    Plus,
+}
+
 pub struct Cfr<'a> {
     tree: &'a Tree,
+    method: Method,
     /// Quanto cada ação teria rendido a mais que a estratégia usada, somado nas rodadas.
     regrets: Vec<f64>,
     /// Estratégias usadas, com o peso da chance de o próprio jogador chegar ali.
@@ -35,10 +44,11 @@ fn normalize(tree: &Tree, amounts: &[f64]) -> Strategy {
 }
 
 impl<'a> Cfr<'a> {
-    pub fn new(tree: &'a Tree) -> Self {
+    pub fn new(tree: &'a Tree, method: Method) -> Self {
         let (nodes, players) = (tree.nodes.len(), tree.players);
         Cfr {
             tree,
+            method,
             regrets: vec![0.0; tree.actions],
             total: vec![0.0; tree.actions],
             reach: vec![0.0; nodes * (players + 1)],
@@ -58,8 +68,18 @@ impl<'a> Cfr<'a> {
         normalize(self.tree, &self.total)
     }
 
-    /// Todos os jogadores são atualizados ao mesmo tempo, contra as estratégias da rodada anterior.
     fn round(&mut self) {
+        self.rounds += 1;
+        match self.method {
+            Method::Original => self.update(None, 1.0),
+            Method::Plus => {
+                (0..self.tree.players).for_each(|player| self.update(Some(player), f64::from(self.rounds)));
+            }
+        }
+    }
+
+    /// Atualiza um jogador, ou todos, contra as estratégias atuais. `weight` é o peso da rodada na média.
+    fn update(&mut self, only: Option<usize>, weight: f64) {
         let (tree, players, width) = (self.tree, self.tree.players, self.tree.players + 1);
         let strategy = normalize(tree, &self.regrets);
         fill_reach(tree, &strategy, &mut self.reach);
@@ -69,6 +89,9 @@ impl<'a> Cfr<'a> {
                 continue;
             };
             let set = &tree.sets[*set];
+            if only.is_some_and(|player| player != set.player) {
+                continue;
+            }
             let reach = &self.reach[id * width..(id + 1) * width];
             // Chance de chegar aqui se o jogador fizesse de tudo para isso.
             let others: f64 = reach
@@ -80,10 +103,15 @@ impl<'a> Cfr<'a> {
             let value = self.values[id * players + set.player];
             for (action, &child) in next.iter().enumerate() {
                 self.regrets[set.at + action] += others * (self.values[child * players + set.player] - value);
-                self.total[set.at + action] += reach[set.player] * strategy.0[set.at + action];
+                self.total[set.at + action] += weight * reach[set.player] * strategy.0[set.at + action];
             }
         }
-        self.rounds += 1;
+        // Só depois de somar todos os pontos do conjunto.
+        if self.method == Method::Plus {
+            self.regrets
+                .iter_mut()
+                .for_each(|regret| *regret = regret.max(0.0));
+        }
     }
 }
 

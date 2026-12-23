@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { MAX_EXPLOITABILITY } from '../config/gto'
 import { createEngine } from '../engine/bindings'
 import { findRange, getBuiltInSets } from '../services/rangeRepository'
 import type { Card, HandId } from '../types/hand'
@@ -59,16 +60,18 @@ describe('push/fold heads-up', () => {
     // Em 3 BB os dois jogam todas as mãos, e o erro é mesmo zero.
     expect(Math.min(...errors)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...errors)).toBeLessThanOrEqual(solution!.exploitability! + 1e-9)
-    // O valor publicado é o pior stack, arredondado para cima na quinta casa.
-    expect(Math.max(...errors)).toBeGreaterThan(solution!.exploitability! - 1e-5 - 1e-9)
+    // O valor publicado é o pior stack, arredondado para cima na sexta casa.
+    expect(Math.max(...errors)).toBeGreaterThan(solution!.exploitability! - 1e-6 - 1e-9)
   })
 
-  it('continua aproximado até ser conferido e ficar abaixo do limite', () => {
+  it('é validado porque foi conferido e está abaixo do limite, medido de novo aqui', () => {
     const [range] = set.ranges
-    expect(getDataStatus(range, set.source)).toBe('approximate')
+    expect(getDataStatus(range, set.source)).toBe('verified')
+    expect(Math.max(...solution!.stacks.map(getExploitability))).toBeLessThan(MAX_EXPLOITABILITY)
     const change = (values: object) =>
       getDataStatus(range, { kind: 'solver', label: 'x', solution: { ...solution!, ...values } })
-    expect(change({ checked: true, exploitability: 0.0005 })).toBe('verified')
-    expect(change({ checked: true, exploitability: 0.0006 })).toBe('approximate')
+    expect(change({ exploitability: MAX_EXPLOITABILITY })).toBe('verified')
+    expect(change({ exploitability: MAX_EXPLOITABILITY * 1.01 })).toBe('approximate')
+    expect(change({ checked: false })).toBe('approximate')
   })
 })

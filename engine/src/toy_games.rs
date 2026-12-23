@@ -149,7 +149,7 @@ impl Game for Leduc {
 mod tests {
     use super::*;
     use crate::best_response::{expected_values, gains, nash_conv};
-    use crate::cfr::Cfr;
+    use crate::cfr::{Cfr, Method};
     use crate::game::{Strategy, Tree};
 
     #[test]
@@ -193,7 +193,7 @@ mod tests {
 
     /// O erro cai na taxa que a teoria prevê, 1/√T, e o valor do jogo fica dentro do erro medido.
     fn converges(tree: &Tree, value: f64, factor: f64, checkpoints: [u32; 3]) {
-        let mut cfr = Cfr::new(tree);
+        let mut cfr = Cfr::new(tree, Method::Original);
         for rounds in checkpoints {
             cfr.run(rounds - cfr.rounds);
             let average = cfr.average();
@@ -214,5 +214,42 @@ mod tests {
     #[test]
     fn o_cfr_converge_em_leduc() {
         converges(&Tree::build(&Leduc), -0.085606, 4.0, [100, 1_000, 10_000]);
+    }
+
+    /// Rodadas até o erro cair abaixo do limite, e o valor do jogo nesse ponto.
+    fn rounds_until(tree: &Tree, method: Method, limit: f64) -> (u32, f64) {
+        let mut cfr = Cfr::new(tree, method);
+        loop {
+            cfr.run(50);
+            let average = cfr.average();
+            if nash_conv(tree, &average) < limit {
+                return (cfr.rounds, expected_values(tree, &average)[0]);
+            }
+            assert!(cfr.rounds < 200_000, "não convergiu");
+        }
+    }
+
+    #[test]
+    fn o_cfr_plus_chega_ao_mesmo_valor_com_menos_rodadas() {
+        for (tree, value, limit) in [
+            (Tree::build(&Kuhn), -1.0 / 18.0, 0.002),
+            (Tree::build(&Leduc), -0.085606, 0.03),
+        ] {
+            let [original, plus] =
+                [Method::Original, Method::Plus].map(|method| rounds_until(&tree, method, limit));
+            assert!(plus.0 * 4 < original.0, "{plus:?} {original:?}");
+            assert!((original.1 - value).abs() < limit && (plus.1 - value).abs() < limit);
+        }
+    }
+
+    #[test]
+    fn o_cfr_plus_alcanca_erros_muito_menores() {
+        for (tree, value, limit) in [
+            (Tree::build(&Kuhn), -1.0 / 18.0, 2e-5),
+            (Tree::build(&Leduc), -0.085606, 5e-4),
+        ] {
+            let (_, found) = rounds_until(&tree, Method::Plus, limit);
+            assert!((found - value).abs() < limit, "{found}");
+        }
     }
 }

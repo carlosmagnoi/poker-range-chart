@@ -12,7 +12,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 2. Cartas e avaliador de mãos | feita |
 | 3. Equity | feita |
 | 4. Árvore de decisões e CFR | feita |
-| 5. CFR+ e validação | não iniciada |
+| 5. CFR+ e validação | feita |
 | 6 a 9. Multiagente, 9-Max, exportação, otimização | não iniciadas |
 
 **Hoje o motor resolve só push/fold de 2 jogadores**, no conjunto MTT Heads-Up Push/Fold. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente.
@@ -31,7 +31,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | `table` | Stacks, blinds, ante (nenhum, do BB ou por jogador) e divisão do pote em principal e laterais |
 | `betting` | Apostas pré-flop de 2 a 9 jogadores, com limp, raises e all-in configuráveis |
 | `game` | Árvore de um jogo qualquer, com sorteios, decisões e conjuntos de informação |
-| `cfr` | CFR original, com estratégia média |
+| `cfr` | CFR original e CFR+, com estratégia média |
 | `best_response` | Ganho de cada jogador ao mudar sozinho, NashConv e valor do jogo |
 | `toy_games` | Kuhn e Leduc, para conferir o CFR |
 | `preflop` | Pré-flop de 2 jogadores com as 169 classes |
@@ -84,19 +84,45 @@ O CFR joga contra si mesmo e corrige cada decisão pelo arrependimento. A soluç
 | CFR em Kuhn, 100 mil rodadas | NashConv de 0,0014, caindo com 1/√rodadas, a taxa prevista |
 | CFR em Leduc, 10 mil rodadas | NashConv de 0,021, na mesma taxa, com o valor do jogo (−0,085606) dentro do erro |
 
+### CFR+
+
+Muda três coisas em relação ao original: o arrependimento nunca fica negativo, um jogador é atualizado por vez, e as rodadas finais pesam mais na média.
+
+| NashConv | CFR, 1.000 rodadas | CFR+, 1.000 rodadas | CFR, 10.000 | CFR+, 10.000 |
+| --- | --- | --- | --- | --- |
+| Kuhn | 0,0145 | 0,00017 | 0,0046 | 0,00002 |
+| Leduc | 0,0796 | 0,00050 | 0,0209 | 0,00001 |
+
+Com 10.000 rodadas, o valor de Leduc fica em −0,085606, o conhecido, nas seis casas. Cada rodada do CFR+ custa o dobro.
+
+A garantia de convergência continua limitada a 2 jogadores e soma zero.
+
 ## Push/fold de 2 jogadores
 
 SB e BB com stacks iguais de 3 a 15 BB, SB de 0,5, ante de 1 BB pago pelo BB e Chip EV. O SB só vai all-in ou desiste; o BB só paga ou desiste. Limp e raise menor não existem no jogo resolvido e fazem mais falta quanto maior o stack.
 
-- 3.000 rodadas por stack, cerca de 25 segundos no total em quatro núcleos.
-- Exploitability de até **0,00017 BB por mão**, medida depois de arredondar as frequências para 0,1%.
+- CFR+ com 1.000 rodadas por stack, conferido com o CFR original em 3.000. Cerca de 45 segundos em quatro núcleos.
+- Exploitability de até **0,000003 BB por mão**, medida depois de arredondar as frequências para 0,1%.
 - Um teste do app recalcula essa medida em TypeScript, pelas fórmulas do push/fold e sem usar a árvore, o CFR ou a melhor resposta do motor.
 - Contra o solver em C, no 3-Max depois que o BTN desiste, os ranges diferem em até 3,6 pontos. Não são o mesmo jogo: lá, as cartas de quem desistiu saíram do baralho.
 
-O selo é **Aproximado** até a fase 5 comparar o resultado com CFR+. Além de conferida, a solução precisa ter exploitability de até 0,0005 BB (`MAX_EXPLOITABILITY`).
+| Stack | Valor para o SB, CFR+ | CFR original | Erro do CFR original (NashConv) |
+| --- | --- | --- | --- |
+| 15 BB | 0,345014 | 0,345083 | 0,000335 |
+| 12 BB | 0,420488 | 0,420505 | 0,000258 |
+| 10 BB | 0,473945 | 0,473927 | 0,000215 |
+| 8 BB | 0,520992 | 0,520985 | 0,000153 |
+| 6 BB | 0,545118 | 0,545112 | 0,000091 |
+| 5 BB | 0,532722 | 0,532681 | 0,000063 |
+| 4 BB | 0,506774 | 0,506750 | 0,000024 |
+| 3 BB | 0,500000 | 0,500000 | 0 |
+
+**O selo "Solução validada" vale para este jogo, e só para ele:** 2 jogadores, stacks iguais, all-in ou fold. Exige exploitability de até 0,0005 BB (`MAX_EXPLOITABILITY`) e que os dois métodos concordem no valor. O gerador recusa gravar uma solução que não cumpra os dois, e os testes do app medem o erro de novo.
+
+Mãos no limite entre jogar e desistir têm EV quase igual nas duas opções. Nelas, outra solução igualmente correta pode mostrar frequências diferentes.
 
 ```bash
-npm run -s engine:solve -- 3000 15 12 10 8 6 5 4 3 > /tmp/solucao-hu.json
+npm run -s engine:solve -- 1000 3000 15 12 10 8 6 5 4 3 > /tmp/solucao-hu.json
 node scripts/generate-headsup.mjs /tmp/solucao-hu.json AAAA-MM-DD
 ```
 

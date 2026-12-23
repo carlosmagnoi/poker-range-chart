@@ -5,10 +5,10 @@ import type { Range, RangeSource, Solution, TableFormat } from '../../types/stra
 type Available = Exclude<DataStatus, 'unavailable'>
 
 const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string }> = {
-  verified: { icon: ShieldCheck, label: 'Solução de solver' },
+  verified: { icon: ShieldCheck, label: 'Solução validada' },
   approximate: {
     icon: CircleAlert,
-    label: 'Aproximado',
+    label: 'Solução aproximada',
     note: 'Veio de um solver, mas ainda não passou por todas as verificações.',
   },
   imported: { icon: FileInput, label: 'Importado', note: 'Origem não verificada.' },
