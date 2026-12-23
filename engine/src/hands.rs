@@ -33,6 +33,10 @@ impl Combo {
         [self.0, self.1]
     }
 
+    pub fn card_set(self) -> CardSet {
+        CardSet::default().with(self.0).with(self.1)
+    }
+
     pub fn conflicts(self, dead: CardSet) -> bool {
         dead.contains(self.0) || dead.contains(self.1)
     }

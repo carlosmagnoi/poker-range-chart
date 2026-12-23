@@ -1,12 +1,6 @@
-import type { HandId } from '../types/hand'
-import { createEngine, type FinalHands } from './bindings'
+import { createEngine } from './bindings'
 import wasmUrl from './engine.wasm?url&no-inline'
-
-export interface EngineRequest {
-  id: number
-  hand: HandId
-}
-export type EngineResponse = { id: number } & ({ result: FinalHands } | { error: string })
+import type { EngineRequest, EngineResponse } from './protocol'
 
 async function load() {
   const response = await fetch(wasmUrl)
@@ -16,9 +10,9 @@ async function load() {
 
 const engine = load()
 
-self.addEventListener('message', ({ data: { id, hand } }: MessageEvent<EngineRequest>) => {
+self.addEventListener('message', ({ data: { id, call } }: MessageEvent<EngineRequest>) => {
   engine
-    .then(({ getFinalHands }): EngineResponse => ({ id, result: getFinalHands(hand) }))
+    .then(({ run }): EngineResponse => ({ id, answer: run(call) }))
     .catch((error: unknown): EngineResponse => ({ id, error: String(error) }))
     .then((response) => self.postMessage(response))
 })

@@ -64,7 +64,7 @@ impl FromStr for Card {
 }
 
 /// Conjunto de cartas: 13 bits de ranks por naipe.
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Debug)]
 pub struct CardSet(u64);
 
 impl CardSet {
@@ -87,6 +87,22 @@ impl CardSet {
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    pub fn overlaps(self, other: CardSet) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    #[must_use]
+    pub fn union(self, other: CardSet) -> Self {
+        CardSet(self.0 | other.0)
+    }
+
+    /// O mesmo conjunto com os naipes trocados: o naipe `i` vira `order[i]`.
+    #[must_use]
+    pub fn with_suits(self, order: [u8; 4]) -> Self {
+        let lanes = (0..4u8).map(|suit| (self.ranks_of(suit) as u64) << (order[suit as usize] * 16));
+        CardSet(lanes.fold(0, |set, lane| set | lane))
     }
 
     /// Ranks presentes em um naipe, um bit por rank.

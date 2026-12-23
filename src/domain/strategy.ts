@@ -1,5 +1,6 @@
 import { ACTION_ORDER } from '../config/actions'
 import type { ActionId, HandStrategy, Range } from '../types/strategy'
+import { MATRIX } from './hands'
 
 export interface ActionShare {
   action: ActionId
@@ -24,3 +25,9 @@ export function getActionsInRange(range: Range): ActionId[] {
   }
   return ACTION_ORDER.filter((action) => used.has(action))
 }
+
+/** Quanto de cada mão entra no pote, de 0 a 1, na ordem da matriz. Mão sem dados não entra. */
+export const getPlayedWeights = (hands: Range['hands']): number[] =>
+  MATRIX.map(({ id }) =>
+    getShares(hands[id]).reduce((sum, { action, frequency }) => sum + (action === 'fold' ? 0 : frequency / 100), 0),
+  )

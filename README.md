@@ -6,6 +6,7 @@ Consulta e estudo de ranges pré-flop para Texas Hold'em MTT. React, TypeScript 
 - Filtros de situação, posição, oponente e stack.
 - Editor com seleção múltipla, cópia entre posições, desfazer e refazer.
 - Biblioteca de conjuntos, com importação e exportação em JSON.
+- Equity de cada mão contra uma mão, um range ou vários oponentes.
 - Estatísticas sobre as 1.326 combinações.
 - Instalável e disponível sem internet.
 
@@ -33,6 +34,7 @@ npm run dev
 | `npm test` | Testa a matriz, as combinações, os cenários, a edição, a biblioteca, as estatísticas e a validação dos ranges |
 | `npm run validate:gto` | Confere as soluções de `public/gto` |
 | `npm run engine:test` | Testa o motor de cálculo (requer Rust) |
+| `npm run engine:table` | Refaz a tabela de equities (requer Rust) |
 | `npm run engine:build` | Recompila o motor para WebAssembly (requer Rust) |
 | `npm run demo` | Regera os ranges de exemplo |
 | `npm run icons` | Regera os ícones a partir de `favicon.svg` (requer Playwright) |

@@ -207,12 +207,20 @@
   color: var(--suit-c);
 }
 
-.final-hands {
-  margin-top: 14px;
+.engine-section {
   font-size: 13px;
 }
 
-.final-hands summary {
+.combos + .engine-section {
+  margin-top: 14px;
+}
+
+.engine-section .field,
+.engine-section .segmented {
+  margin: 8px 0;
+}
+
+.engine-section summary {
   width: fit-content;
   padding: 6px 0;
   text-decoration: underline;
@@ -220,23 +228,23 @@
   cursor: pointer;
 }
 
-.final-hands dl > div {
+.engine-section dl > div {
   display: flex;
   justify-content: space-between;
   padding: 4px 0;
   border-bottom: 1px solid var(--line);
 }
 
-.final-hands dt {
+.engine-section dt {
   color: var(--text-soft);
 }
 
-.final-hands dd {
+.engine-section dd {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.final-hands p {
+.engine-section p {
   margin-top: 8px;
   font-size: 13px;
 }

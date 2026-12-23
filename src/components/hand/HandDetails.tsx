@@ -6,6 +6,7 @@ import type { HandId, HandKind } from '../../types/hand'
 import type { HandStrategy, Range } from '../../types/strategy'
 import { ActionBar } from '../ui/ActionBar'
 import { ComboCards } from './ComboCards'
+import { EquityPanel } from './EquityPanel'
 import { FinalHands } from './FinalHands'
 
 const KIND_LABEL: Record<HandKind, string> = {
@@ -53,6 +54,7 @@ export function HandDetails({ hand, strategy, sizes }: Props) {
 
       <h3>{combos.length} combinações</h3>
       <ComboCards combos={combos} />
+      <EquityPanel hand={hand} />
       <FinalHands hand={hand} />
     </section>
   )

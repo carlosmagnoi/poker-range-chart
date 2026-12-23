@@ -1,16 +1,16 @@
-import type { FinalHands } from '../engine/bindings'
-import type { EngineRequest, EngineResponse } from '../engine/worker'
-import type { HandId } from '../types/hand'
+import type { EngineAnswer, EngineCall, EngineRequest, EngineResponse } from '../engine/protocol'
 
 interface Pending {
-  resolve: (result: FinalHands) => void
+  resolve: (answer: EngineAnswer<EngineCall>) => void
   reject: (error: Error) => void
 }
 
 let worker: Worker | undefined
 let nextId = 0
 const pending = new Map<number, Pending>()
-const finalHands = new Map<HandId, Promise<FinalHands>>()
+/** Respostas recentes: o motor é determinístico, e a mesma pergunta não precisa ser refeita. */
+const answers = new Map<string, Promise<EngineAnswer<EngineCall>>>()
+const MAX_ANSWERS = 200
 
 /** Descarta o worker e tudo o que esperava por ele. O próximo pedido começa de novo. */
 function reset(message: string) {
@@ -27,7 +27,7 @@ function getWorker(): Worker {
   worker.addEventListener('message', ({ data }: MessageEvent<EngineResponse>) => {
     const request = pending.get(data.id)
     pending.delete(data.id)
-    if ('result' in data) request?.resolve(data.result)
+    if ('answer' in data) request?.resolve(data.answer)
     else {
       request?.reject(new Error(data.error))
       // Se o motor não carregou, este worker nunca vai responder.
@@ -38,17 +38,19 @@ function getWorker(): Worker {
   return worker
 }
 
-/** Bordos que terminam em cada jogo. Calculado fora da tela principal, uma vez por mão. */
-export function requestFinalHands(hand: HandId): Promise<FinalHands> {
-  const known = finalHands.get(hand)
-  if (known) return known
-  const result = new Promise<FinalHands>((resolve, reject) => {
+/** Pede um cálculo, feito fora da tela principal. */
+export function askEngine<C extends EngineCall>(call: C): Promise<EngineAnswer<C>> {
+  const key = JSON.stringify(call)
+  const known = answers.get(key)
+  if (known) return known as Promise<EngineAnswer<C>>
+  const answer = new Promise<EngineAnswer<EngineCall>>((resolve, reject) => {
     const id = nextId++
     pending.set(id, { resolve, reject })
-    getWorker().postMessage({ id, hand } satisfies EngineRequest)
+    getWorker().postMessage({ id, call } satisfies EngineRequest)
   })
-  finalHands.set(hand, result)
-  // Uma falha não fica guardada: abrir de novo tenta outra vez.
-  result.catch(() => finalHands.delete(hand))
-  return result
+  if (answers.size >= MAX_ANSWERS) answers.delete([...answers.keys()][0])
+  answers.set(key, answer)
+  // Uma falha não fica guardada: pedir de novo tenta outra vez.
+  answer.catch(() => answers.delete(key))
+  return answer as Promise<EngineAnswer<C>>
 }
