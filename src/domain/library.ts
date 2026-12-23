@@ -21,7 +21,7 @@ export function getFreeName(name: string, taken: readonly string[]): string {
 }
 
 export const createSet = (name: string, format: TableFormat): RangeSet => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: createId(),
   name: name.trim(),
   format,
@@ -41,9 +41,10 @@ export function duplicateSet(set: RangeSet, taken: readonly string[]): RangeSet 
 export const hasDemoRanges = ({ ranges, source }: RangeSet): boolean =>
   ranges.some((range) => (range.source ?? source).kind === 'demo')
 
-/** "Criado por você" e "calculado" não se comprovam em um arquivo: a origem passa a ser a declarada nele. */
+/** Um arquivo não comprova "criado por você" nem "conferido": a origem passa a ser a declarada nele. */
 function asImported(source: RangeSource): RangeSource {
-  if (source.kind !== 'manual' && source.kind !== 'solver') return source
+  if (source.kind === 'solver') return { ...source, solution: { ...source.solution, checked: false } }
+  if (source.kind !== 'manual') return source
   return {
     kind: 'imported',
     label: 'Importado',

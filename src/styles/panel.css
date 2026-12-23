@@ -5,14 +5,89 @@
   gap: 12px;
 }
 
-.source-tag {
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-soft);
   font-size: 13px;
   font-weight: 600;
 }
 
-.source-tag[data-kind='demo'] {
+.status-tag svg {
+  flex: none;
+}
+
+.status-tag[data-status='verified'] {
+  color: var(--verified);
+}
+
+.status-tag[data-status='approximate'],
+.status-tag[data-status='demo'] {
   color: var(--notice);
+}
+
+.data-origin {
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.data-origin p {
+  margin-top: 4px;
+}
+
+.data-origin strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.data-origin summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.data-origin dl > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  padding: 4px 0;
+}
+
+.data-origin dd {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.data-origin li {
+  /* Contém o texto oculto, que de outro modo criaria rolagem na página. */
+  position: relative;
+  padding: 5px 0 5px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+
+.data-origin li::before {
+  float: left;
+  margin-left: -20px;
+  color: var(--notice);
+  content: '!';
+  font-weight: 700;
+}
+
+.data-origin li[data-ok='true']::before {
+  color: var(--verified);
+  content: '✓';
+}
+
+.data-origin small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 13px;
 }
 
 .source-notice {

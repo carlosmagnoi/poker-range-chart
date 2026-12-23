@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { ActionLegend } from '../components/matrix/ActionLegend'
 import { MatrixPreview } from '../components/matrix/MatrixPreview'
 import { RangeSummary } from '../components/stats/RangeSummary'
-import { SourceNotice } from '../components/ui/SourceNotice'
+import { DataOrigin } from '../components/ui/DataOrigin'
 import { routeHref } from '../config/navigation'
 import { SITUATIONS } from '../config/situations'
 import { describeScenario } from '../domain/describeScenario'
@@ -43,13 +43,13 @@ export function DashboardPage() {
             <ActionLegend range={range} highlights={highlights} />
           </>
         ) : (
-          <p className="muted">Sem dados para este cenário.</p>
+          <p className="muted">Dados GTO indisponíveis para este cenário.</p>
         )}
         <a className="button" href={routeHref('range-chart')}>
           Abrir Range Chart
           <ArrowRight size={17} aria-hidden="true" />
         </a>
-        <SourceNotice source={source} />
+        {range && <DataOrigin range={range} source={source} format={set.format} />}
 
         <table className="composition">
           <caption>Como ler a matriz</caption>

@@ -9,6 +9,7 @@
   --text-soft: #a3aca7;
   --focus: #ffffff;
   --notice: #d9b36c;
+  --verified: #67c98f;
 
   /* Os tons que aparecem juntos foram validados para daltonismo e visão normal. */
   /* As cores vivas são exclusivas das ações: verde agressivo, azul passivo, grafite fold. */
@@ -19,6 +20,8 @@
   --action-call: #2b62c4;
   --action-limp: #2474ab;
   --action-fold: #1c211f;
+  /* Fold em destaque, quando a visão mostra só ele. */
+  --action-fold-focus: #6b6459;
 
   /* Baralho de quatro cores. */
   --suit-s: #edf0ee;

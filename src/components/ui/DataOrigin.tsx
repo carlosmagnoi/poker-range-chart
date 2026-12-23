@@ -1,0 +1,97 @@
+import { CircleAlert, FileInput, FlaskConical, type LucideIcon, ShieldCheck, UserPen } from 'lucide-react'
+import { checkRange, type DataStatus, getDataStatus } from '../../domain/dataStatus'
+import type { Range, RangeSource, Solution, TableFormat } from '../../types/strategy'
+
+type Available = Exclude<DataStatus, 'unavailable'>
+
+const STATUS: Record<Available, { icon: LucideIcon; label: string; note?: string }> = {
+  verified: { icon: ShieldCheck, label: 'Solução de solver' },
+  approximate: {
+    icon: CircleAlert,
+    label: 'Aproximado',
+    note: 'Atribuído a um solver, mas ainda não conferido com o original ou sem método e precisão.',
+  },
+  imported: { icon: FileInput, label: 'Importado', note: 'Origem não verificada.' },
+  personal: { icon: UserPen, label: 'Pessoal', note: 'Não é uma solução GTO.' },
+  demo: { icon: FlaskConical, label: 'Exemplo, não é GTO' },
+}
+
+const decimal = (value: number) => value.toLocaleString('pt-BR')
+const PAYER = { 'big-blind': 'pago pelo BB', 'per-player': 'por jogador' }
+
+function describeSolution(solution: Solution, stack: number): [string, string | undefined][] {
+  const { ante } = solution
+  return [
+    ['Fonte', solution.source],
+    ['Solver', solution.solver],
+    ['Método', solution.method],
+    ['Formato', `${solution.game === 'mtt' ? 'MTT' : 'Cash game'}, ${solution.players} jogadores`],
+    ['Stack', `${decimal(stack)} BB efetivos`],
+    ['Ante', ante.type === 'none' ? 'Sem ante' : `${decimal(ante.amount)} BB ${PAYER[ante.type]}`],
+    ['Raises', solution.raiseSizes],
+    ['Modelo', solution.model === 'icm' ? 'ICM' : 'Chip EV'],
+    ['Precisão', solution.accuracy],
+    ['Frequências', solution.exact ? 'como na solução' : 'arredondadas'],
+    ['Data', solution.solvedAt.split('-').reverse().join('/')],
+    ['Versão', solution.version],
+    ['Licença', solution.license],
+    ['Arquivo', solution.original?.file],
+  ]
+}
+
+export function StatusTag({ status }: { status: Available }) {
+  const { icon: Icon, label } = STATUS[status]
+  return (
+    <span className="status-tag" data-status={status}>
+      <Icon size={15} aria-hidden="true" />
+      {label}
+    </span>
+  )
+}
+
+interface Props {
+  range: Range
+  source: RangeSource
+  format: TableFormat
+  /** Desligado quando o selo já está visível ao lado. */
+  showTag?: boolean
+}
+
+/** Confiança, procedência e verificações dos dados, sempre junto do range. */
+export function DataOrigin({ range, source, format, showTag = true }: Props) {
+  const status = getDataStatus(range, source)
+  if (status === 'unavailable') return null
+  const { note } = STATUS[status]
+  return (
+    <section className="data-origin" aria-label="Origem dos dados">
+      {showTag && <StatusTag status={status} />}
+      {note && <p>{note}</p>}
+      <p>
+        <strong>{source.label}</strong>
+        {source.note && <span>{source.note}</span>}
+      </p>
+      <details>
+        <summary>Procedência e validação</summary>
+        {source.kind === 'solver' && (
+          <dl>
+            {describeSolution(source.solution, range.scenario.stack).map(([term, value]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value ?? 'não informado'}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <ul>
+          {checkRange(range, source, format).map(({ label, ok, detail }) => (
+            <li key={label} data-ok={ok}>
+              <span className="visually-hidden">{ok ? 'Aprovado: ' : 'Incompleto: '}</span>
+              {label}
+              <small>{detail}</small>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  )
+}

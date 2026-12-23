@@ -47,7 +47,7 @@ export function getDraft(state: RangesState, scenario: Scenario): Draft {
   if (existing) return existing
   const own = state.saved.find(sameKey(stored))
   const content = own
-    ? { hands: own.hands, source: own.source ?? EMPTY_CONTENT.source }
+    ? { hands: own.hands, source: own.source ?? state.base.source }
     : (getBaseContent(state, stored) ?? EMPTY_CONTENT)
   return { scenario: stored, history: startHistory(content), saved: content }
 }

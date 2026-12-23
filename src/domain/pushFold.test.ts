@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { findRange, getBuiltInSets } from '../services/rangeRepository'
 import type { Scenario } from '../types/strategy'
+import { getDataStatus } from './dataStatus'
 import { applyStrategy } from './editing'
 import { COMBOS_PER_KIND, MATRIX } from './hands'
 import { duplicateSet, importSet, serializeSet } from './library'
 import { parseRangeSet } from './rangeSchema'
 import { getPositions, getSituations, getSpots, normalizeScenario } from './scenario'
 
-const [solved, demo] = getBuiltInSets()
+const [solved, , demo] = getBuiltInSets()
 const hands = (scenario: Scenario) => findRange(solved, scenario)!.hands
 const played = (scenario: Scenario) =>
   MATRIX.reduce((sum, { id, kind }) => sum + (COMBOS_PER_KIND[kind] * (100 - (hands(scenario)[id]?.fold ?? 0))) / 100, 0) / 1326
@@ -47,7 +48,7 @@ describe('push/fold 3-Max', () => {
     expect(() => parseRangeSet({ ...demo, ranges: [range] })).toThrow('não existe em MTT 6-Max')
   })
 
-  it('perde o título de calculado ao ser editado ou importado', () => {
+  it('deixa de ser verificado ao ser editado ou importado', () => {
     const copy = duplicateSet(solved, [])
     const [range] = copy.ranges
     expect(range.source?.kind).toBe('solver')
@@ -56,6 +57,7 @@ describe('push/fold 3-Max', () => {
       note: expect.stringContaining('já não é o equilíbrio'),
     })
     const imported = importSet(JSON.parse(serializeSet(copy)), [])
-    expect(imported.ranges.every(({ source }) => source?.kind === 'imported')).toBe(true)
+    expect(getDataStatus(range, range.source!)).toBe('verified')
+    expect(imported.ranges.every((item) => getDataStatus(item, item.source!) === 'approximate')).toBe(true)
   })
 })

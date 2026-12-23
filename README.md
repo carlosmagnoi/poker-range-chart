@@ -9,11 +9,12 @@ Consulta e estudo de ranges pré-flop para Texas Hold'em MTT. React, TypeScript 
 - Estatísticas sobre as 1.326 combinações.
 - Instalável e disponível sem internet.
 
-O app traz dois conjuntos e abre no primeiro:
+O app traz três conjuntos e abre no primeiro:
 
 | Conjunto | O que é |
 | --- | --- |
 | MTT 3-Max Push/Fold | Equilíbrio calculado de all-in ou fold, de 3 a 15 BB, em Chip EV. [Como foi feito e conferido](docs/PUSHFOLD.md) |
+| GTO MTT 9-Max | Soluções de solver em Chip EV, com raise de 2,2 BB e ante de 1 BB. **Ainda sem nenhuma solução publicada.** [Requisitos e formato](docs/GTO-9MAX.md) |
 | MTT 6-Max (exemplo) | Valores gerados por fórmula. Não são GTO nem recomendação de jogo |
 
 ## Executar
@@ -30,6 +31,7 @@ npm run dev
 | `npm run build` | Verifica os tipos e gera `dist/` |
 | `npm run preview` | Serve a versão de produção |
 | `npm test` | Testa a matriz, as combinações, os cenários, a edição, a biblioteca, as estatísticas e a validação dos ranges |
+| `npm run validate:gto` | Confere as soluções de `public/gto` |
 | `npm run demo` | Regera os ranges de exemplo |
 | `npm run icons` | Regera os ícones a partir de `favicon.svg` (requer Playwright) |
 | `npm run lint` | Verifica o código |

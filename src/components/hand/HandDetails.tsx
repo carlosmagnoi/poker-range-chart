@@ -1,8 +1,9 @@
 import { ACTIONS } from '../../config/actions'
+import { formatFrequency, formatSize } from '../../domain/format'
 import { getCell, getCombos } from '../../domain/hands'
 import { getShares } from '../../domain/strategy'
 import type { HandId, HandKind } from '../../types/hand'
-import type { HandStrategy } from '../../types/strategy'
+import type { HandStrategy, Range } from '../../types/strategy'
 import { ActionBar } from '../ui/ActionBar'
 import { ComboCards } from './ComboCards'
 
@@ -15,9 +16,10 @@ const KIND_LABEL: Record<HandKind, string> = {
 interface Props {
   hand: HandId
   strategy: HandStrategy | undefined
+  sizes?: Range['sizes']
 }
 
-export function HandDetails({ hand, strategy }: Props) {
+export function HandDetails({ hand, strategy, sizes }: Props) {
   const combos = getCombos(hand)
   const shares = getShares(strategy)
 
@@ -37,8 +39,9 @@ export function HandDetails({ hand, strategy }: Props) {
                 <dt>
                   <span className="swatch" style={{ background: ACTIONS[action].color }} />
                   {ACTIONS[action].label}
+                  {sizes?.[action] !== undefined && ` ${formatSize(sizes[action])} BB`}
                 </dt>
-                <dd>{frequency}%</dd>
+                <dd>{formatFrequency(frequency)}</dd>
               </div>
             ))}
           </dl>

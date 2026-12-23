@@ -2,9 +2,10 @@ import { ACTIONS } from '../../config/actions'
 import type { ActionShare } from '../../domain/strategy'
 import type { ActionId } from '../../types/strategy'
 
-/** Cor da ação, atenuada quando a visão destaca outras ações. */
+/** Cor da ação, atenuada quando a visão destaca outras. O fold só ganha cor quando é o destaque. */
 export function actionColor(action: ActionId, highlights?: readonly ActionId[]): string {
   const { color } = ACTIONS[action]
+  if (action === 'fold' && highlights?.includes('fold')) return 'var(--action-fold-focus)'
   if (!highlights || highlights.includes(action) || action === 'fold') return color
   return `color-mix(in srgb, ${color} 32%, var(--action-fold))`
 }

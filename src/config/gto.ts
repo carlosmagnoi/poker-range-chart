@@ -1,0 +1,12 @@
+import type { StackDepth } from '../types/strategy'
+
+/** Parâmetros do conjunto oficial. Uma solução com qualquer valor diferente não entra. */
+export const GTO_SPEC = {
+  format: 'mtt-9max',
+  model: 'chip-ev',
+  /** Em big blinds, pago pelo BB. */
+  ante: 1,
+  /** Raise inicial, em big blinds. */
+  open: 2.2,
+  stacks: [100, 50, 30, 20] as readonly StackDepth[],
+} as const

@@ -12,9 +12,11 @@ import type {
   RangeSource,
   Scenario,
   SituationId,
+  Solution,
   SourceKind,
   TableFormat,
 } from '../types/strategy'
+import { getFailedCheck } from './dataStatus'
 import { isHandId } from './hands'
 import { getActions, isPlayable, scenarioKey } from './scenario'
 
@@ -42,20 +44,27 @@ function asOneOf<T extends string>(value: unknown, allowed: readonly string[], p
   return value as T
 }
 
+function asNumber(value: unknown, path: string, min: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min) fail(path, 'número inválido')
+  return value
+}
+
+/** O terceiro lugar da mesa de 9 se chamava MP. Arquivos e ranges antigos continuam válidos. */
+function asPosition(value: unknown, path: string): PositionId {
+  return asOneOf<PositionId>(value === 'MP' ? 'UTG+2' : value, Object.keys(POSITIONS), path)
+}
+
 export function parseScenario(value: unknown, path: string): Scenario {
   const raw = asObject(value, path)
   const { stack } = raw
   if (typeof stack !== 'number' || !Number.isFinite(stack) || stack <= 0) {
     fail(`${path}.stack`, 'esperado um número positivo')
   }
-  const positions = Object.keys(POSITIONS)
   const scenario: Scenario = {
     situation: asOneOf<SituationId>(raw.situation, Object.keys(SITUATIONS), `${path}.situation`),
-    position: asOneOf<PositionId>(raw.position, positions, `${path}.position`),
+    position: asPosition(raw.position, `${path}.position`),
     stack,
-    ...(raw.versus === undefined
-      ? {}
-      : { versus: asOneOf<PositionId>(raw.versus, positions, `${path}.versus`) }),
+    ...(raw.versus === undefined ? {} : { versus: asPosition(raw.versus, `${path}.versus`) }),
   }
   if (!isPlayable(scenario)) fail(path, `combinação impossível (${scenarioKey(scenario)})`)
   return scenario
@@ -82,6 +91,16 @@ export function parseStrategy(value: unknown, scenario: Scenario, path: string):
   return strategy
 }
 
+function parseSizes(value: unknown, scenario: Scenario, path: string): Range['sizes'] {
+  const allowed: readonly string[] = getActions(scenario)
+  return Object.fromEntries(
+    Object.entries(asObject(value, path)).map(([action, amount]) => {
+      if (!allowed.includes(action)) fail(path, `ação inválida (${action})`)
+      return [action, asNumber(amount, `${path}.${action}`, 0)]
+    }),
+  )
+}
+
 function parseRange(value: unknown, path: string): Range {
   const raw = asObject(value, path)
   const scenario = parseScenario(raw.scenario, `${path}.scenario`)
@@ -93,37 +112,71 @@ function parseRange(value: unknown, path: string): Range {
     if (!isHandId(id)) fail(`${path}.hands`, `mão inválida (${id})`)
     hands[id] = parseStrategy(strategy, scenario, `${path}.hands.${id}`)
   }
-  return { scenario, hands, ...(raw.source === undefined ? {} : { source: parseSource(raw.source, `${path}.source`) }) }
+  return {
+    scenario,
+    hands,
+    ...(raw.source === undefined ? {} : { source: parseSource(raw.source, `${path}.source`) }),
+    ...(raw.sizes === undefined ? {} : { sizes: parseSizes(raw.sizes, scenario, `${path}.sizes`) }),
+  }
+}
+
+/** Toda a ficha é obrigatória, menos o que só um dado verificado precisa ter. */
+function parseSolution(value: unknown, path: string): Solution {
+  const raw = asObject(value, path)
+  const ante = asObject(raw.ante, `${path}.ante`)
+  const solvedAt = asText(raw.solvedAt, `${path}.solvedAt`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(solvedAt) || Number.isNaN(Date.parse(solvedAt))) fail(`${path}.solvedAt`, 'data inválida')
+  if (typeof raw.exact !== 'boolean') fail(`${path}.exact`, 'esperado true ou false')
+  const original = raw.original === undefined ? undefined : asObject(raw.original, `${path}.original`)
+  const sha256 = original && asText(original.sha256, `${path}.original.sha256`)
+  if (sha256 && !/^[0-9a-f]{64}$/.test(sha256)) fail(`${path}.original.sha256`, 'valor inválido')
+  // Fichas antigas traziam uma só profundidade, em "stack".
+  const stacks = raw.stacks ?? [raw.stack]
+  if (!Array.isArray(stacks) || stacks.length === 0) fail(`${path}.stacks`, 'esperada uma lista')
+  const optional = (key: 'method' | 'accuracy' | 'version') =>
+    raw[key] === undefined ? {} : { [key]: asText(raw[key], `${path}.${key}`) }
+  return {
+    source: asText(raw.source, `${path}.source`),
+    solver: asText(raw.solver, `${path}.solver`),
+    ...optional('method'),
+    game: asOneOf<Solution['game']>(raw.game, ['mtt', 'cash'], `${path}.game`),
+    players: asNumber(raw.players, `${path}.players`, 2),
+    stacks: stacks.map((stack) => asNumber(stack, `${path}.stacks`, 1)),
+    ante: {
+      type: asOneOf<Solution['ante']['type']>(ante.type, ['none', 'big-blind', 'per-player'], `${path}.ante.type`),
+      amount: asNumber(ante.amount, `${path}.ante.amount`, 0),
+    },
+    raiseSizes: asText(raw.raiseSizes, `${path}.raiseSizes`),
+    model: asOneOf<Solution['model']>(raw.model, ['chip-ev', 'icm'], `${path}.model`),
+    ...optional('accuracy'),
+    exact: raw.exact,
+    solvedAt,
+    license: asText(raw.license, `${path}.license`),
+    ...(original && sha256 ? { original: { file: asText(original.file, `${path}.original.file`), sha256 } } : {}),
+    checked: raw.checked === true,
+    ...optional('version'),
+  }
 }
 
 function parseSource(value: unknown, path = 'source'): RangeSource {
   const raw = asObject(value, path)
-  return {
-    kind: asOneOf<SourceKind>(raw.kind, SOURCES, `${path}.kind`),
+  const kind = asOneOf<SourceKind>(raw.kind, SOURCES, `${path}.kind`)
+  const text = {
     label: asText(raw.label, `${path}.label`),
     ...(raw.note === undefined ? {} : { note: asText(raw.note, `${path}.note`) }),
   }
+  return kind === 'solver'
+    ? { ...text, kind, solution: parseSolution(raw.solution, `${path}.solution`) }
+    : { ...text, kind }
 }
 
-/**
- * Arquivos e conjuntos salvos pela versão 2, de 9 lugares: o UTG+2 volta a ser MP e
- * dados de solver viram importados. O que só existe nela, como EV, não é lido.
- */
-function fromVersion2(raw: Json): Json {
-  const position = (value: unknown) => (value === 'UTG+2' ? 'MP' : value)
-  const source = (value: unknown) => {
-    if (typeof value !== 'object' || value === null || (value as Json).kind !== 'solver') return value
-    return { ...value, kind: 'imported' }
+/** Na versão 1, "solver" não tinha ficha. Sem ela a origem não se comprova, e o dado passa a importado. */
+function fromVersion1(raw: Json): Json {
+  const withSource = <T,>(item: T): T => {
+    const source = (item as { source?: Json } | null)?.source
+    return source?.kind === 'solver' ? { ...item, source: { ...source, kind: 'imported' } } : item
   }
-  const ranges = (raw.ranges as Json[]).map((range, index) => {
-    const scenario = asObject(asObject(range, `ranges[${index}]`).scenario, `ranges[${index}].scenario`)
-    return {
-      ...range,
-      scenario: { ...scenario, position: position(scenario.position), versus: position(scenario.versus) },
-      source: source(range.source),
-    }
-  })
-  return { ...raw, schemaVersion: 1, source: source(raw.source), ranges }
+  return { ...withSource(raw), ranges: (raw.ranges as unknown[]).map(withSource) }
 }
 
 /** Porta de entrada de todo JSON de ranges: embutido, salvo ou importado. */
@@ -131,7 +184,7 @@ export function parseRangeSet(value: unknown): RangeSet {
   const file = asObject(value, 'arquivo')
   if (file.schemaVersion !== 1 && file.schemaVersion !== 2) fail('schemaVersion', 'versão não suportada')
   if (!Array.isArray(file.ranges)) fail('ranges', 'esperada uma lista')
-  const raw = file.schemaVersion === 2 ? fromVersion2(file) : file
+  const raw = file.schemaVersion === 1 ? fromVersion1(file) : file
   const items = raw.ranges as unknown[]
   const ranges = items.map((range, index) => parseRange(range, `ranges[${index}]`))
   const format = asOneOf<TableFormat>(raw.format, FORMAT_ORDER, 'format')
@@ -149,12 +202,17 @@ export function parseRangeSet(value: unknown): RangeSet {
   const keys = ranges.map((range) => scenarioKey(range.scenario))
   const repeated = keys.find((key, index) => keys.indexOf(key) !== index)
   if (repeated) fail('ranges', `cenário repetido (${repeated})`)
+  const source = parseSource(raw.source)
+  for (const range of ranges) {
+    const failed = getFailedCheck(range, range.source ?? source, format)
+    if (failed) fail(scenarioKey(range.scenario), `${failed.label}: ${failed.detail}`)
+  }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: asText(raw.id, 'id'),
     name: asText(raw.name, 'name'),
     format,
-    source: parseSource(raw.source),
+    source,
     ...(raw.updatedAt === undefined ? {} : { updatedAt: raw.updatedAt as string }),
     ranges,
   }

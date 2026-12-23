@@ -1,5 +1,6 @@
 // Converte a saída de solver/pushfold3.c no conjunto embutido "MTT 3-Max Push/Fold".
 // Uso: node scripts/generate-pushfold.mjs <solucao.json> <AAAA-MM-DD>
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [, , file, date] = process.argv
@@ -14,7 +15,8 @@ const SPOTS = {
   'bb-overcall': ['call', { situation: 'allin-overcall', position: 'BB' }],
 }
 
-const solutions = JSON.parse(readFileSync(file, 'utf8'))
+const text = readFileSync(file, 'utf8')
+const solutions = JSON.parse(text)
 const margin = Math.max(...solutions.flatMap(({ loss }) => loss))
 if (!(margin < 0.001)) throw new Error(`Solução imprecisa: ${margin} BB por mão.`)
 const shown = (Math.ceil(margin * 10000) / 10000).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
@@ -35,17 +37,31 @@ const ranges = solutions.flatMap(({ stack, spots }) =>
 )
 
 const meta = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'mtt-3max-pushfold',
   name: 'MTT 3-Max Push/Fold',
   format: 'mtt-3max',
   source: {
     kind: 'solver',
     label: 'Calculado',
-    note:
-      'Equilíbrio de all-in ou fold em Chip EV: 3 jogadores, stacks iguais, ante de 1 BB pago pelo BB. ' +
-      `Mudando sozinho de estratégia, ninguém ganharia mais que ${shown} BB por mão. ` +
-      `Não considera raise menor, limp nem ICM. Calculado em ${date.split('-').reverse().join('/')}.`,
+    note: 'Equilíbrio de all-in ou fold com 3 jogadores e stacks iguais. Não considera raise menor, limp nem ICM.',
+    solution: {
+      source: 'Cálculo próprio do projeto',
+      solver: 'solver/pushfold3.c',
+      method: 'CFR+ sobre 169 tipos de mão, com as cartas de quem desistiu. Equities por Monte Carlo, 6.000 mesas por trio de mãos. Frequências publicadas com 0,1% de resolução, e a precisão é medida sobre elas.',
+      game: 'mtt',
+      players: 3,
+      stacks: solutions.map(({ stack }) => stack),
+      ante: { type: 'big-blind', amount: 1 },
+      raiseSizes: 'Só all-in',
+      model: 'chip-ev',
+      accuracy: `Mudando sozinho de estratégia, ninguém ganharia mais que ${shown} BB por mão`,
+      exact: true,
+      solvedAt: date,
+      license: 'Dados próprios do projeto',
+      original: { file: 'solucao.json', sha256: createHash('sha256').update(text).digest('hex') },
+      checked: true,
+    },
   },
 }
 const head = JSON.stringify(meta, null, 2).replace(/\n}$/, '')

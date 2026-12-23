@@ -9,6 +9,7 @@ interface Props {
   hands: Range['hands'] | undefined
   /** Ações em destaque; as demais ficam atenuadas. */
   highlights?: readonly ActionId[]
+  showFrequency?: boolean
   selection: ReadonlySet<HandId>
   multiselectable?: boolean
   /** Mão que recebe o foco do Tab. */
@@ -44,7 +45,16 @@ function nextIndex(key: string, row: number, col: number): number | null {
 }
 
 /** Matriz 13x13. Quem usa decide o que clique e arraste significam. */
-export function HandMatrix({ hands, highlights, selection, multiselectable, active, onMove, ...handlers }: Props) {
+export function HandMatrix({
+  hands,
+  highlights,
+  showFrequency = false,
+  selection,
+  multiselectable,
+  active,
+  onMove,
+  ...handlers
+}: Props) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const hand = handFromEvent(event)
     if (!hand || event.ctrlKey || event.metaKey || event.altKey) return
@@ -74,6 +84,7 @@ export function HandMatrix({ hands, highlights, selection, multiselectable, acti
               cell={cell}
               strategy={hands?.[cell.id]}
               highlights={highlights}
+              showFrequency={showFrequency}
               selected={selection.has(cell.id)}
               focusable={cell.id === active}
             />

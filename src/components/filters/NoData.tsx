@@ -1,11 +1,13 @@
+import { Ban } from 'lucide-react'
 import { routeHref } from '../../config/navigation'
 import { SITUATIONS } from '../../config/situations'
 import { findScenarioWithData, getSituations } from '../../domain/scenario'
 import { describeScenario } from '../../domain/describeScenario'
+import { getOfficialSet, hasOfficialFailure } from '../../services/gtoRepository'
 import { useScenario } from '../../state/ScenarioContext'
 import type { RangeSet, Scenario } from '../../types/strategy'
 
-/** Cenário válido sem range cadastrado: avisa e oferece um que tenha. */
+/** Cenário válido sem range: avisa, sem jamais estimar, e oferece um que tenha. */
 export function NoData({ set }: { set: RangeSet }) {
   const { scenario, changeScenario } = useScenario()
   const available =
@@ -16,11 +18,15 @@ export function NoData({ set }: { set: RangeSet }) {
   return (
     <div className="no-data" role="status">
       <p>
-        <strong>Sem dados para este cenário</strong>
-        {describeScenario(scenario)} ainda não tem range em {SITUATIONS[scenario.situation].label}.
+        <strong>
+          <Ban size={18} aria-hidden="true" />
+          Dados GTO indisponíveis
+        </strong>
+        {SITUATIONS[scenario.situation].label}, {describeScenario(scenario)}, não tem range em "{set.name}".
+        {set.id === getOfficialSet().id && hasOfficialFailure() && ' Parte das soluções não pôde ser carregada: recarregue a página.'}
       </p>
       <a className="button-secondary" href={routeHref('range-editor')}>
-        Criar no Range Editor
+        Criar range pessoal
       </a>
       {available && (
         <button type="button" className="button-secondary" onClick={() => changeScenario(available)}>

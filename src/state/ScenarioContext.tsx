@@ -20,7 +20,8 @@ function isScenario(value: unknown): value is Scenario {
 
 /** Último cenário visto. Em um conjunto do app que não tem essa situação, começa pelo inicial. */
 function getFirstScenario(set: RangeSet): Scenario {
-  const stored = readStored(STORAGE_KEY, INITIAL, isScenario)
+  // Relido pelo validador, que atualiza nomes antigos de posição.
+  const stored = parseScenario(readStored(STORAGE_KEY, INITIAL, isScenario), STORAGE_KEY)
   const missing = isBuiltIn(set.id) && !findScenarioWithData(set, stored.situation)
   return missing && findScenarioWithData(set, INITIAL.situation) ? INITIAL : stored
 }

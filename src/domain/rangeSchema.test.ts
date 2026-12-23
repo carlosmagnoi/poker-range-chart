@@ -12,20 +12,13 @@ describe('validação de ranges', () => {
     for (const range of set.ranges) expect(Object.keys(range.hands)).toHaveLength(169)
   })
 
-  it('lê o que a versão 2 salvou', () => {
-    const range = {
-      scenario: { situation: 'facing-raise', position: 'UTG+2', versus: 'UTG', stack: 20 },
-      hands: { AA: { '3bet': 100 } },
-      source: { kind: 'solver', label: 'Teste', solution: {} },
-      ev: { AA: { '3bet': 1 } },
-    }
-    const set = parseRangeSet({ ...demoJson, schemaVersion: 2, format: 'mtt-9max', ranges: [range] })
-    expect(set.schemaVersion).toBe(1)
-    expect(set.ranges[0]).toEqual({
-      scenario: { ...range.scenario, position: 'MP' },
-      hands: range.hands,
-      source: { kind: 'imported', label: 'Teste' },
-    })
+  it('lê o que as versões anteriores salvaram', () => {
+    const range = { scenario: { situation: 'facing-raise', position: 'LJ', versus: 'MP', stack: 20 }, hands: {} }
+    const source = { kind: 'solver', label: 'Calculado' }
+    const set = parseRangeSet({ ...demoJson, format: 'mtt-9max', ranges: [{ ...range, source }] })
+    expect(set.schemaVersion).toBe(2)
+    expect(set.ranges[0].scenario.versus).toBe('UTG+2')
+    expect(set.ranges[0].source).toEqual({ kind: 'imported', label: 'Calculado' })
   })
 
   it('exige soma de 100%', () => {

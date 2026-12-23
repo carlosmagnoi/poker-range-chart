@@ -5,6 +5,7 @@ import { createSet } from '../domain/library'
 import { parseRangeSet } from '../domain/rangeSchema'
 import { getStoredScenario, scenarioKey } from '../domain/scenario'
 import type { Range, RangeSet, Scenario } from '../types/strategy'
+import { getOfficialSet } from './gtoRepository'
 import { listStoredKeys, readStored, removeStored, writeStored } from './storage'
 
 const SET_PREFIX = 'set:'
@@ -19,13 +20,15 @@ export const getDemoSet = (): RangeSet => demoSet
 const DEMO_EDITS_KEY = 'saved-ranges'
 
 /** Conjuntos que vêm com o app, o padrão primeiro. As edições ficam à parte, para que eles nunca mudem. */
-const BUILT_IN: readonly { set: RangeSet; editsKey: string }[] = [
-  { set: parseRangeSet(pushFoldJson), editsKey: 'edits-pushfold-3max' },
+const pushFoldSet = parseRangeSet(pushFoldJson)
+const getBuiltIn = (): { set: RangeSet; editsKey: string }[] => [
+  { set: pushFoldSet, editsKey: 'edits-pushfold-3max' },
+  { set: getOfficialSet(), editsKey: 'edits-gto-9max' },
   { set: demoSet, editsKey: DEMO_EDITS_KEY },
 ]
-export const getDefaultSet = (): RangeSet => BUILT_IN[0].set
-export const getBuiltInSets = (): RangeSet[] => BUILT_IN.map(({ set }) => set)
-const findBuiltIn = (id: string) => BUILT_IN.find(({ set }) => set.id === id)
+export const getDefaultSet = (): RangeSet => pushFoldSet
+export const getBuiltInSets = (): RangeSet[] => getBuiltIn().map(({ set }) => set)
+const findBuiltIn = (id: string) => getBuiltIn().find(({ set }) => set.id === id)
 export const isBuiltIn = (id: string): boolean => findBuiltIn(id) !== undefined
 
 export function findRange(set: RangeSet, scenario: Scenario): Range | undefined {
@@ -98,7 +101,7 @@ export function openSet(id: string): OpenSet {
   const builtIn = findBuiltIn(id)
   const set = builtIn ? undefined : loadSet(id)
   if (set) return { base: { ...set, ranges: [] }, saved: set.ranges }
-  const { set: base, editsKey } = builtIn ?? BUILT_IN[0]
+  const { set: base, editsKey } = builtIn ?? getBuiltIn()[0]
   return { base, saved: loadEdits(editsKey) }
 }
 

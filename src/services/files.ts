@@ -1,3 +1,5 @@
+import { findRepeatedKey } from '../domain/repeatedKey'
+
 const MAX_BYTES = 10 * 1024 * 1024
 
 export function downloadText(fileName: string, text: string): void {
@@ -12,9 +14,13 @@ export function downloadText(fileName: string, text: string): void {
 export async function readJsonFile(file: File): Promise<unknown> {
   if (file.size > MAX_BYTES) throw new Error('o arquivo passa de 10 MB')
   const text = await file.text()
+  let json: unknown
   try {
-    return JSON.parse(text.replace(/^\uFEFF/, ''))
+    json = JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
     throw new Error('o conteúdo não é um JSON válido')
   }
+  const repeated = findRepeatedKey(text)
+  if (repeated) throw new Error(`"${repeated}" aparece duas vezes no mesmo bloco`)
+  return json
 }

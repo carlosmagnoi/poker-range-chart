@@ -4,7 +4,7 @@ import { ActionTable } from '../components/stats/ActionTable'
 import { GroupTable } from '../components/stats/GroupTable'
 import { SpotComparison } from '../components/stats/SpotComparison'
 import { StackedBar } from '../components/stats/StackedBar'
-import { SourceNotice } from '../components/ui/SourceNotice'
+import { DataOrigin } from '../components/ui/DataOrigin'
 import { SITUATIONS } from '../config/situations'
 import { describeScenario } from '../domain/describeScenario'
 import { formatNumber, formatPercent } from '../domain/format'
@@ -25,7 +25,7 @@ export function StatsPage() {
       </header>
       <aside>
         <ScenarioFilters />
-        {range && <SourceNotice source={source} />}
+        {range && <DataOrigin range={range} source={source} format={set.format} />}
       </aside>
 
       <div className="stats-main">

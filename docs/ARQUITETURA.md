@@ -14,9 +14,9 @@ types, config  →  domain  →  services  →  state, hooks  →  components, p
 src/
   types/        hand.ts (mãos e cartas), strategy.ts (ações, cenário, range, conjunto)
   config/       ações, posições, stacks, situações e navegação
-  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação)
-  data/         demo (exemplos) e solver (soluções calculadas), em JSON
-  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), files (arquivos), pwa (instalação e atualização)
+  domain/       hands (matriz e combinações), strategy (frequências), scenario (filtros), editing e history (edição), library (conjuntos), stats (indicadores), rangeSchema (validação), dataStatus (confiança), officialSet (exigências do conjunto GTO)
+  data/         demo (exemplos) e solver (push/fold 3-Max), em JSON
+  services/     storage (LocalStorage), rangeRepository (acesso aos ranges), gtoRepository (soluções de `public/gto`), files (arquivos), pwa (instalação e atualização)
   state/        cenário selecionado, ranges salvos e rascunhos
   hooks/        rota, preferências salvas e range ativo
   components/   layout, filters, editor, library, stats, matrix, hand, ui
@@ -43,6 +43,24 @@ Regras garantidas por `parseRangeSet`, por onde passa todo JSON:
 - Cada cenário aparece uma única vez no conjunto.
 - A origem (`demo`, `manual`, `imported`, `solver`) é obrigatória e aparece na interface.
 - Mão ausente significa "sem dados", nunca fold.
+- Uma origem `solver` exige a ficha da solução, as 169 mãos e a mesma mesa e stack do cenário.
+
+A versão 1 continua sendo lida: `MP` vira `UTG+2`, e uma origem `solver` sem ficha vira `imported`.
+
+## Origem e confiança
+
+`getDataStatus` calcula o selo. O arquivo não pode declará-lo.
+
+| Selo | Quando |
+| --- | --- |
+| Solução de solver | Ficha com método, precisão e arquivo original, frequências iguais às da solução e conferida |
+| Aproximado | Atribuído a um solver, mas falta algo acima. Todo arquivo importado pela Biblioteca começa aqui |
+| Importado | Veio de um arquivo, sem ficha |
+| Pessoal | Criado ou editado pelo usuário |
+| Exemplo, não é GTO | Dados de demonstração |
+| Dados GTO indisponíveis | Não há range para o cenário. Nada é estimado |
+
+As soluções do conjunto GTO MTT 9-Max ficam em `public/gto`, fora do código: [GTO-9MAX.md](GTO-9MAX.md). São carregadas antes da primeira tela e guardadas pelo PWA. Se um arquivo falhar, ele fica de fora inteiro e o app abre mesmo assim.
 
 ## Matriz 13x13
 
@@ -58,13 +76,14 @@ Linhas e colunas percorrem os ranks `A K Q J T 9 8 7 6 5 4 3 2`.
 - As 169 células são calculadas uma vez, no carregamento.
 - Cada célula é um botão memorizado: trocar a seleção redesenha apenas as afetadas.
 - Um único ouvinte de clique atende a matriz inteira. As setas do teclado percorrem as mãos.
+- O controle "Ver" mostra uma ação por vez, com o percentual em cada célula. Em telas estreitas, só a cor.
 - As cores são faixas proporcionais às frequências, em um só gradiente CSS por célula.
 
 ## Formato JSON
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "meu-conjunto",
   "name": "Meu conjunto",
   "format": "mtt-6max",
@@ -139,7 +158,7 @@ exemplo original (somente leitura)  →  range salvo  →  rascunho
 | MTT 6-Max | UTG, HJ, CO, BTN, SB, BB |
 | MTT 9-Max, Sit and Go, Personalizado | as anteriores, mais UTG+1, MP e LJ |
 
-- Os conjuntos que vêm com o app são protegidos: não podem ser renomeados nem excluídos. As edições sobre eles ficam à parte, em `saved-ranges` (exemplo) e `edits-pushfold-3max`.
+- Os conjuntos que vêm com o app são protegidos: não podem ser renomeados nem excluídos. As edições sobre eles ficam à parte, em `saved-ranges` (exemplo) `edits-pushfold-3max` e `edits-gto-9max`.
 - Um range calculado deixa de ser `solver` quando é editado, e vira `imported` quando vem de um arquivo.
 - Cada conjunto do usuário ocupa uma chave própria (`set:<id>`), relida antes de cada gravação.
 - Um conjunto ilegível é ignorado com aviso, e seus dados não são apagados.

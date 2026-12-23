@@ -81,7 +81,7 @@ describe('formato e stacks do conjunto', () => {
     expect(getPositions('rfi', demo)).toEqual(['UTG', 'HJ', 'CO', 'BTN', 'SB'])
     expect(getPositions('rfi', nineMax)).toHaveLength(8)
     expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, demo)).toEqual(['UTG'])
-    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, nineMax)).toEqual(['UTG', 'UTG+1', 'MP', 'LJ'])
+    expect(getOpponents({ situation: 'facing-raise', position: 'HJ' }, nineMax)).toEqual(['UTG', 'UTG+1', 'UTG+2', 'LJ'])
     const lojack: Scenario = { situation: 'rfi', position: 'LJ', stack: 50 }
     expect(normalizeScenario(lojack, nineMax)).toEqual(lojack)
     expect(normalizeScenario(lojack, demo).position).toBe('SB')
