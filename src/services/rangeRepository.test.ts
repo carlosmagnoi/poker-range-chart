@@ -5,9 +5,9 @@ import { getDefaultSet, isBuiltIn, listBuiltIn, loadBuiltIn } from './rangeRepos
 describe('conjuntos do app', () => {
   it('lista todos sem baixar nenhum arquivo, e o padrão já vem pronto', () => {
     const items = listBuiltIn()
-    expect(items).toHaveLength(5)
+    expect(items).toHaveLength(6)
     expect(items[0].set).toBe(getDefaultSet())
-    expect(items.filter(({ set }) => !set)).toHaveLength(3)
+    expect(items.filter(({ set }) => !set)).toHaveLength(4)
     for (const { id } of items) expect(isBuiltIn(id)).toBe(true)
   })
 
@@ -19,7 +19,7 @@ describe('conjuntos do app', () => {
       expect(await loadBuiltIn(id)).toBe(set)
       found.push(getSetStatus(set))
     }
-    expect(found).toEqual(['verified', 'verified', 'approximate', 'unavailable', 'demo'])
+    expect(found).toEqual(['verified', 'verified', 'approximate', 'approximate', 'unavailable', 'demo'])
     expect(listBuiltIn().every(({ set }) => set)).toBe(true)
   })
 

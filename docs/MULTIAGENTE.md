@@ -153,20 +153,66 @@ Assim, 35 dos 36 cenários passam. A mesma correção reprovou o SB contra o all
 - **Não é GTO** e o selo é sempre "Solução aproximada": mãos agrupadas, poucas apostas, no máximo 3 no pote.
 - O ganho medido vale dentro do jogo simplificado. No pôquer completo, seria maior.
 - Não foi comparado a um solver externo.
-- 30, 50 e 100 BB continuam indisponíveis: precisam de 3-bets menores e mais tamanhos de aposta.
+- 50 e 100 BB continuam indisponíveis: precisam de mais tamanhos de raise e de aposta.
 
-### Quanto custaria 30 BB
+## 9-Max a 30 BB
 
-Medido com um 3-bet de 6 BB além do all-in, em 5 milhões de rodadas:
+O mesmo jogo, com stacks de 30 BB e um **3-bet de 6 BB** além do all-in. Contra o 3-bet só há fold, call ou all-in. O tamanho de 6 BB foi escolhido por nós e vale para todas as posições: um solver completo usaria tamanhos diferentes fora de posição.
 
-| | Decisões | Frequências | Tempo por rodada |
+| | Decisões | Frequências | Rodadas |
 | --- | --- | --- | --- |
-| 20 BB, como publicado | 38.396 | 4,4 milhões | 1 |
-| 30 BB, com 3-bet | 154.686 | 17,1 milhões | 1,6 vez |
+| 20 BB | 38.396 | 4,4 milhões | quatro vezes 150 milhões |
+| 30 BB | 154.686 | 17,1 milhões | quatro vezes 200 milhões |
 
-Com as mesmas rodadas, cada solução levaria cerca de uma hora em quatro núcleos, e o conjunto com as conferências, perto de 3 horas. É uma estimativa: com quatro vezes mais frequências, pode ser preciso mais rodadas para passar nos limites.
+A solução principal levou 49 minutos em quatro núcleos, mais 19 de medição. Com a outra semente e as duas variantes, o conjunto levou cerca de 2h45.
 
-### Árvores com raises, 9 jogadores
+**Ganho possível** mudando só o pré-flop, em BB por mão, com 150 milhões de sorteios. É a maior estimativa, que o acaso do sorteio puxa para cima. O limite é 0,02:
+
+| UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB | BB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0,0054 | 0,0055 | 0,0064 | 0,0071 | 0,0086 | 0,0105 | 0,0119 | 0,0141 | 0,0172 |
+
+O adversário treinado, com 15 milhões de mãos, não conseguiu ganhar em nenhuma posição.
+
+| Aberturas | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Publicada | 16,2% | 18,0% | 20,2% | 23,3% | 26,9% | 33,7% | 43,7% |
+| Outra semente | 16,3% | 17,9% | 20,1% | 23,3% | 27,2% | 33,6% | 43,4% |
+| Apostas de 33%, 100% e all-in | 16,3% | 17,9% | 20,2% | 23,3% | 27,0% | 33,6% | 43,9% |
+| Metade dos grupos de mãos | 15,8% | 17,6% | 20,2% | 23,1% | 27,1% | 33,8% | 43,6% |
+
+### O que entra no app a 30 BB
+
+Os limites são os mesmos de 20 BB:
+
+| | Publicados | Fora |
+| --- | --- | --- |
+| RFI | 8 | 0 |
+| Fora dos blinds, contra um raise | 21 | 0 |
+| SB contra um raise | 7 | 0 |
+| BB contra um raise | 8 | 0 |
+| Contra uma abertura de all-in | 1: BB contra SB | 35: a abertura quase não existe a 30 BB |
+| Quem abriu, contra o 3-bet de 6 BB | 9 | 27: até 7,1 pontos entre sementes e 6,9 entre modelos |
+
+**A resposta ao 3-bet é o ponto fraco.** Ficaram UTG contra UTG+2, LJ e BB; UTG+1 contra SB; LJ contra BTN, SB e BB; HJ e CO contra SB. São os que passaram, não os mais importantes. Mais rodadas reduziriam a oscilação entre sementes, mas 17 dos 27 também mudam mais de 4 pontos com o modelo do pós-flop, e isso mais rodadas não resolvem.
+
+**Quem abriu contra um all-in direto** foi calculado, mas não é publicado: a tela "Enfrentando 3-bet" guarda uma resposta por par de posições, e a 30 BB ela é a do 3-bet de 6 BB.
+
+Das 8.080 mãos publicadas, 459 mudam mais de 10 pontos entre sementes e 62 mudam mais de 30. A maior é K5s no LJ contra o 3-bet do SB, com 84 pontos.
+
+## O que os limites não veem
+
+Os limites comparam **jogar ou desistir**. A escolha entre call, raise e all-in oscila mais, porque muitas mãos ganham quase o mesmo com as duas ações:
+
+| Diferença média por mão entre sementes, contando a ação | 20 BB | 30 BB |
+| --- | --- | --- |
+| Pior cenário | 10,8: abertura do SB | 11,4: abertura do SB |
+| Cenários acima de 4 pontos | 6 de 82 | 18 de 54 |
+| Maior mudança no total de uma ação | 1,1 | 2,0 |
+
+O total de cada ação é estável entre sementes; a mão exata que a faz, nem sempre. Trocando o modelo, o total muda mais: a 30 BB, até 7,6 pontos em uma das ações do SB ao abrir. A ficha dos dois conjuntos traz esse aviso.
+
+## Árvores com raises, 9 jogadores
 
 | Raises, além do all-in | Limite no pote | Decisões | Chegadas ao flop |
 | --- | --- | --- | --- |
@@ -193,4 +239,11 @@ resolver rodadas=150 partes=4 semente=12 sorteios=20 treino=0 > b.json
 resolver rodadas=60 sorteios=20 treino=0 aposta=33 aposta2=100 > c.json
 resolver rodadas=60 sorteios=20 treino=0 grupos=10 semente=3 > d.json
 node ../scripts/generate-9max.mjs a.json b.json AAAA-MM-DD c.json d.json
+
+# O mesmo a 30 BB, com 3-bet de 6 BB
+resolver stack=30 raise3=6000 rodadas=200 partes=4 semente=21 sorteios=150 treino=15 > e.json
+resolver stack=30 raise3=6000 rodadas=200 partes=4 semente=22 sorteios=20 treino=0 > f.json
+resolver stack=30 raise3=6000 rodadas=100 partes=2 sorteios=20 treino=0 aposta=33 aposta2=100 semente=23 > g.json
+resolver stack=30 raise3=6000 rodadas=100 partes=2 sorteios=20 treino=0 grupos=10 semente=24 > h.json
+node ../scripts/generate-9max.mjs e.json f.json AAAA-MM-DD g.json h.json
 ```

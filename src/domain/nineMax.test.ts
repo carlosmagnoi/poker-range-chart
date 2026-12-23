@@ -11,15 +11,21 @@ import { parseOfficialFile } from './officialSet'
 import { getSpots, scenarioKey } from './scenario'
 import { getGame } from './solutionQuery'
 
-const set = await loadBuiltIn('mtt-9max-20bb-aproximado')
 const official = getGame(getOfficialSet())!
-const open = (position: PositionId) => findRange(set, { situation: 'rfi', position, stack: 20 })!
 const played = ({ hands }: Range) =>
   MATRIX.reduce((sum, { id, kind }) => sum + COMBOS_PER_KIND[kind] * (100 - (hands[id]?.fold ?? 0)), 0) / 1326
 
-describe('MTT 9-Max a 20 BB, aproximado', () => {
+/** A 20 BB o único reraise é o all-in. A 30 BB há também um 3-bet de 6 BB. */
+const SETS = [
+  { stack: 20, set: await loadBuiltIn('mtt-9max-20bb-aproximado'), answers: 35, threeBet: undefined },
+  { stack: 30, set: await loadBuiltIn('mtt-9max-30bb-aproximado'), answers: 9, threeBet: 6 },
+] as const
+
+describe.each(SETS)('MTT 9-Max a $stack BB, aproximado', ({ stack, set, answers: count, threeBet }) => {
+  const open = (position: PositionId) => findRange(set, { situation: 'rfi', position, stack })!
+
   it('cobre as 169 mãos em cada cenário publicado, e todas as posições que abrem', () => {
-    const spots = getSpots({ situation: 'rfi', stack: 20 }, set)
+    const spots = getSpots({ situation: 'rfi', stack }, set)
     expect(spots).toHaveLength(8)
     for (const spot of spots) expect(findRange(set, spot)?.sizes).toEqual({ raise: 2.2 })
     for (const range of set.ranges) {
@@ -36,23 +42,23 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
 
   it('publica a defesa do BB contra o raise de cada posição', () => {
     const versus = (['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN'] as const).map((id) =>
-      played(findRange(set, { situation: 'blind-defense', position: 'BB', stack: 20, versus: id })!),
+      played(findRange(set, { situation: 'blind-defense', position: 'BB', stack, versus: id })!),
     )
-    const all = [...versus, played(findRange(set, { situation: 'sb-vs-bb', position: 'BB', stack: 20, versus: 'SB' })!)]
+    const all = [...versus, played(findRange(set, { situation: 'sb-vs-bb', position: 'BB', stack, versus: 'SB' })!)]
     // Quanto mais larga a abertura, mais o BB defende.
     expect(all).toEqual([...all].sort((a, b) => a - b))
   })
 
   it('só responde a um reraise com as mãos que abre', () => {
     const answers = set.ranges.filter(({ scenario }) => scenario.situation === 'facing-3bet')
-    expect(answers).toHaveLength(35)
+    expect(answers).toHaveLength(count)
     for (const { scenario, hands, unreached = [] } of answers) {
       const opening = open(scenario.position).hands
       for (const id of unreached) expect(opening[id]?.raise ?? 0, id).toBeLessThan(1)
       for (const id of Object.keys(hands) as HandId[]) expect(opening[id]?.raise, id).toBeGreaterThanOrEqual(1)
     }
     const copy = importSet(JSON.parse(serializeSet(set)), [])
-    expect(copy.ranges.filter((range) => range.unreached)).toHaveLength(35)
+    expect(copy.ranges.filter((range) => range.unreached)).toHaveLength(count)
   })
 
   it('contra um raise há fold: ninguém realiza toda a equity de uma mão ruim', () => {
@@ -60,6 +66,16 @@ describe('MTT 9-Max a 20 BB, aproximado', () => {
     expect(answers.length).toBeGreaterThan(0)
     for (const range of answers) {
       if (!range.unreached?.includes('72o')) expect(range.hands['72o']?.fold).toBeGreaterThan(99)
+    }
+  })
+
+  it('informa o tamanho do reraise quando ele não é o all-in', () => {
+    const answers = set.ranges.filter(({ scenario }) =>
+      ['facing-raise', 'blind-defense', 'sb-vs-bb'].includes(scenario.situation),
+    )
+    for (const { hands, sizes } of answers) {
+      expect(sizes?.['3bet']).toBe(threeBet)
+      expect(Object.values(hands).some((mix) => mix['3bet'])).toBe(threeBet !== undefined)
     }
   })
 

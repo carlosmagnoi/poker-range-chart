@@ -41,8 +41,9 @@ export function subscribePwa(listener: () => void): () => void {
 
 function watchUpdates(registration: ServiceWorkerRegistration) {
   const announce = (worker: ServiceWorker | null) => {
-    // Sem um controlador, esta é a primeira instalação, e não uma atualização.
-    if (!worker || !navigator.serviceWorker.controller) return
+    // Sem uma versão ativa, esta é a primeira instalação, e não uma atualização.
+    // O controlador não basta: na primeira visita, o Firefox já informa o que acabou de instalar.
+    if (!worker || !registration.active || !navigator.serviceWorker.controller) return
     waiting = worker
     update({ updateReady: true })
   }

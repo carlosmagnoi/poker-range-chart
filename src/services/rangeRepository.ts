@@ -47,6 +47,12 @@ const ON_DEMAND: BuiltIn[] = [
     load: () => import('../data/solver/9max-20bb.json'),
   },
   {
+    id: 'mtt-9max-30bb-aproximado',
+    name: 'MTT 9-Max 30 BB (aproximado)',
+    editsKey: 'edits-9max-30bb',
+    load: () => import('../data/solver/9max-30bb.json'),
+  },
+  {
     id: DEMO_ID,
     name: 'MTT 6-Max (exemplo)',
     editsKey: DEMO_EDITS_KEY,

@@ -18,7 +18,7 @@ Fica em `engine/`, em Rust e sem dependências. O mesmo código serve para dois 
 | 8. Exportação e integração | feito: conjuntos sob demanda, selo por conjunto e defesa do BB a 20 BB |
 | 9. Otimização e testes finais | feito: medida corrigida para quem abriu, motor cerca de 15% mais rápido, conferência em três navegadores |
 
-**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e as respostas ao raise com 9 jogadores e 20 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
+**Hoje o motor publica** o push/fold de 2 jogadores, validado, e o RFI e as respostas ao raise com 9 jogadores a 20 e a 30 BB, aproximados. O conjunto 3-Max veio do solver anterior, `solver/pushfold3.c`, mantido como referência independente. O motor mediu esse conjunto por outro caminho e o confirmou.
 
 ## Módulos
 
@@ -137,7 +137,7 @@ node scripts/generate-headsup.mjs /tmp/solucao-hu.json AAAA-MM-DD
 
 ## O que ainda não existe
 
-- **30, 50 e 100 BB com 9 jogadores.** Precisam de 3-bets menores e mais tamanhos de aposta.
+- **50 e 100 BB com 9 jogadores.** Precisam de mais tamanhos de raise e de aposta.
 - **Pós-flop sem agrupar mãos.** Hoje elas são reunidas por força e potencial.
 - **Pós-flop na interface.** O motor o usa para calcular o pré-flop, mas o app não o mostra.
 - **Raise mínimo.** Os tamanhos vêm do cardápio, sem conferir a regra do reraise.

@@ -6,7 +6,7 @@
   "source": {
     "kind": "solver",
     "label": "Calculado pelo motor do app",
-    "note": "Aproximação: depois do flop há poucos tamanhos de aposta e as mãos são agrupadas por força. Outros tamanhos e grupos mudam o total de mãos jogadas em até 2,6 pontos percentuais. Em mãos no limite entre jogar e desistir, a frequência é instável: repetindo o cálculo, uma delas mudou 55 pontos. Não foi comparado a um solver externo.",
+    "note": "Aproximação: depois do flop há poucos tamanhos de aposta e as mãos são agrupadas por força. Outros tamanhos e grupos mudam o total de mãos jogadas em até 2,6 pontos percentuais. Em mãos no limite entre jogar e desistir, a frequência é instável: repetindo o cálculo, uma delas mudou 55 pontos. A escolha entre call, raise e all-in oscila mais: até 10,8 pontos por mão, em média, no pior cenário. Não foi comparado a um solver externo.",
     "solution": {
       "source": "Cálculo próprio do projeto",
       "solver": "engine 0.2.0",
