@@ -1,12 +1,13 @@
 import { createContext, type ReactNode, use, useCallback, useMemo, useState } from 'react'
 import { parseScenario } from '../domain/rangeSchema'
-import { normalizeScenario } from '../domain/scenario'
+import { findScenarioWithData, normalizeScenario } from '../domain/scenario'
+import { isBuiltIn } from '../services/rangeRepository'
 import { readStored, writeStored } from '../services/storage'
 import { useRanges } from './RangesContext'
-import type { Scenario } from '../types/strategy'
+import type { RangeSet, Scenario } from '../types/strategy'
 
 const STORAGE_KEY = 'scenario'
-const INITIAL: Scenario = { situation: 'rfi', position: 'BTN', stack: 100 }
+const INITIAL: Scenario = { situation: 'push-fold', position: 'BTN', stack: 10 }
 
 function isScenario(value: unknown): value is Scenario {
   try {
@@ -15,6 +16,13 @@ function isScenario(value: unknown): value is Scenario {
   } catch {
     return false
   }
+}
+
+/** Último cenário visto. Em um conjunto do app que não tem essa situação, começa pelo inicial. */
+function getFirstScenario(set: RangeSet): Scenario {
+  const stored = readStored(STORAGE_KEY, INITIAL, isScenario)
+  const missing = isBuiltIn(set.id) && !findScenarioWithData(set, stored.situation)
+  return missing && findScenarioWithData(set, INITIAL.situation) ? INITIAL : stored
 }
 
 interface ScenarioState {
@@ -28,7 +36,7 @@ const ScenarioContext = createContext<ScenarioState | null>(null)
 /** Contexto selecionado, compartilhado entre as áreas e lembrado entre visitas. */
 export function ScenarioProvider({ children }: { children: ReactNode }) {
   const { set } = useRanges()
-  const [chosen, setChosen] = useState(() => readStored(STORAGE_KEY, INITIAL, isScenario))
+  const [chosen, setChosen] = useState(() => getFirstScenario(set))
   // Recalculado também quando o conjunto muda: outro formato pode não ter a mesma posição.
   const scenario = useMemo(() => normalizeScenario(chosen, set), [chosen, set])
 

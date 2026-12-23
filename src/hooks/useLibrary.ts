@@ -4,7 +4,7 @@ import { downloadText, readJsonFile } from '../services/files'
 import {
   deleteSet,
   getBuiltInSets,
-  getDemoSet,
+  getDefaultSet,
   isBuiltIn,
   loadLibrary,
   loadSet,
@@ -83,7 +83,7 @@ export function useLibrary() {
     remove: (set: RangeSet) => {
       deleteSet(set.id)
       setLibrary(loadLibrary())
-      if (set.id === active.id) activate(getDemoSet().id)
+      if (set.id === active.id) activate(getDefaultSet().id)
       setNotice({ text: `"${set.name}" foi excluído.` })
     },
     exportFile: (set: RangeSet) => downloadText(getFileName(set.name), serializeSet(set)),

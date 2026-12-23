@@ -16,11 +16,14 @@ const VERSION_2_EDITS_KEY = 'official-edits'
 const demoSet = parseRangeSet(demoJson)
 export const getDemoSet = (): RangeSet => demoSet
 
-/** Conjuntos que vêm com o app. As edições sobre eles ficam à parte, para que nunca mudem. */
+const DEMO_EDITS_KEY = 'saved-ranges'
+
+/** Conjuntos que vêm com o app, o padrão primeiro. As edições ficam à parte, para que eles nunca mudem. */
 const BUILT_IN: readonly { set: RangeSet; editsKey: string }[] = [
-  { set: demoSet, editsKey: 'saved-ranges' },
   { set: parseRangeSet(pushFoldJson), editsKey: 'edits-pushfold-3max' },
+  { set: demoSet, editsKey: DEMO_EDITS_KEY },
 ]
+export const getDefaultSet = (): RangeSet => BUILT_IN[0].set
 export const getBuiltInSets = (): RangeSet[] => BUILT_IN.map(({ set }) => set)
 const findBuiltIn = (id: string) => BUILT_IN.find(({ set }) => set.id === id)
 export const isBuiltIn = (id: string): boolean => findBuiltIn(id) !== undefined
@@ -114,7 +117,9 @@ function keepVersion2Edits() {
 
 export function openActiveSet(): OpenSet {
   keepVersion2Edits()
-  return openSet(readStored(ACTIVE_KEY, demoSet.id, (value) => typeof value === 'string'))
+  // Quem já editou o exemplo sem nunca ter trocado de conjunto continua vendo as próprias edições.
+  const initial = loadEdits(DEMO_EDITS_KEY).length > 0 ? demoSet : getDefaultSet()
+  return openSet(readStored(ACTIVE_KEY, initial.id, (value) => typeof value === 'string'))
 }
 
 export const rememberActiveSet = (id: string): boolean => writeStored(ACTIVE_KEY, id)
